@@ -1,0 +1,27 @@
+Package: finprog.hedged
+Type: Package
+Title: Quantile-Based Portfolio Optimization with Hedged Returns
+Version: 0.1.0
+Authors@R: person("User", "Name", email = "user@example.com", role = c("aut", "cre"))
+Description: Multi-stock quantile regression framework for DAX stocks with
+    beta-hedging, options pricing, and portfolio optimization. Implements
+    walk-forward backtesting with transaction costs and taxes.
+License: MIT + file LICENSE
+Encoding: UTF-8
+LazyData: true
+Depends:
+    R (>= 4.1.0)
+Imports:
+    data.table (>= 1.14.0),
+    quantreg (>= 5.95),
+    ranger (>= 0.15.0),
+    xgboost (>= 1.7.0),
+    DBI (>= 1.1.0),
+    RSQLite (>= 2.3.0),
+    quantmod (>= 0.4.20),
+    RQuantLib (>= 0.4.20)
+Suggests:
+    testthat (>= 3.0.0),
+    catboost,
+    rmetalog
+RoxygenNote: 7.2.0

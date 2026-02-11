@@ -1,0 +1,9 @@
+^.*\.Rproj$
+^\.Rproj\.user$
+^\.git$
+^\.gitignore$
+^output$
+^docs$
+^README\.md$
+^LICENSE\.md$
+^data-raw$

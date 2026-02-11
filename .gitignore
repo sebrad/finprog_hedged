@@ -1,0 +1,51 @@
+# History files
+.Rhistory
+.Rapp.history
+
+# Session Data files
+.RData
+
+# User-specific files
+.Ruserdata
+
+# RStudio files
+.Rproj.user/
+*.Rproj
+
+# OAuth2 token
+.httr-oauth
+
+# knitr and R markdown default cache directories
+*_cache/
+/cache/
+
+# Temporary files created by R markdown
+*.utf8.md
+*.knit.md
+
+# R Environment Variables
+.Renviron
+
+# Output directory (except .gitkeep)
+output/*
+!output/.gitkeep
+!output/models/.gitkeep
+!output/reports/.gitkeep
+!output/risk_free_rates/.gitkeep
+
+# Data files (too large for git)
+*.rds
+*.RData
+*.sqlite
+*.db
+
+# But keep example/small data
+!data/dax_constituents.csv
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
