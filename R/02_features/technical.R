@@ -125,3 +125,40 @@ calc_forward_targets <- function(dt, horizons = c(21)) {
 
   dt
 }
+
+
+#' Calculate forward-looking volatility targets
+#'
+#' Calculates future realized volatility for specified horizons.
+#' IMPORTANT: These are forward-looking and should NOT be used as features!
+#'
+#' @param dt data.table with columns: date, symbol, log_ret
+#' @param horizons Integer vector of horizons in trading days (default: 21)
+#' @param annualize Annualize volatility by multiplying with sqrt(252) (default: FALSE)
+#'                  Use FALSE for covariance matrix, TRUE for Black-Scholes
+#'
+#' @return data.table with added target columns:
+#'   - fwd_sd_{h}: Forward realized volatility over h days (not annualized by default)
+#' @export
+calc_forward_volatility <- function(dt, horizons = c(21), annualize = FALSE) {
+  dt <- data.table::copy(dt)
+  data.table::setkeyv(dt, c("symbol", "date"))
+
+  for (h in horizons) {
+    nm_sd <- paste0("fwd_sd_", h)
+
+    # Forward volatility: sd of next h daily log returns
+    dt[, (nm_sd) := data.table::shift(
+      data.table::frollapply(log_ret, n = h, FUN = sd, align = "left", na.rm = TRUE),
+      n = 1,
+      type = "lag"
+    ), by = symbol]
+
+    # Annualize volatility
+    if (annualize) {
+      dt[, (nm_sd) := get(nm_sd) * sqrt(252)]
+    }
+  }
+
+  dt
+}

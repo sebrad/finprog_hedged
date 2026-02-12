@@ -17,11 +17,11 @@ compute_beta <- function(dt, index_symbol, window = 126, min_obs = 63) {
   # Extract index returns
   index_dt <- dt[symbol == index_symbol, .(date, index_ret = log_ret)]
 
-  # Merge index returns with stock returns
-  dt <- merge(dt, index_dt, by = "date", all.x = TRUE)
-
   # Remove index from stock data
   dt <- dt[symbol != index_symbol]
+
+  # Merge index returns with stock returns
+  dt <- merge(dt, index_dt, by = "date", all.x = TRUE)
 
   # Compute rolling beta for each stock
   dt[, beta := {
@@ -114,8 +114,24 @@ compute_hedged_returns <- function(dt, index_symbol) {
 #' @export
 hedge_returns <- function(dt, index_symbol, beta_window = 126, min_obs = 63) {
 
-  dt <- compute_beta(dt, index_symbol, window = beta_window, min_obs = min_obs)
-  dt <- compute_hedged_returns(dt, index_symbol)
+  # Keep original data with index for hedged returns calculation
+  dt_with_index <- data.table::copy(dt)
 
+  # Compute beta (this removes index from result)
+  dt <- compute_beta(dt, index_symbol, window = beta_window, min_obs = min_obs)
+
+  # Extract index returns from original data
+  index_dt <- dt_with_index[symbol == index_symbol, .(date, index_ret = log_ret)]
+
+  # Merge index returns
+  dt <- merge(dt, index_dt, by = "date", all.x = TRUE)
+
+  # Compute hedged returns
+  dt[, hedged_ret := log_ret - beta * index_ret]
+
+  # Remove temporary column
+  dt[, index_ret := NULL]
+
+  data.table::setkeyv(dt, c("symbol", "date"))
   dt
 }

@@ -72,8 +72,8 @@ data <- calc_log_returns(raw_data)
 data <- hedge_returns(
   data,
   index_symbol = INDEX_SYMBOL,
-  beta_window = 126*2,
-  min_obs = 63*2
+  beta_window = 126,
+  min_obs = 63
 )
 
 message(sprintf("  Computed beta for %d stocks", length(TEST_STOCKS)))

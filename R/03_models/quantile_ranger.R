@@ -1,0 +1,146 @@
+#' Train Quantile Ranger Model
+#'
+#' Uses Random Forest for quantile regression (Meinshausen 2006).
+#' Predicts conditional quantiles of the target variable.
+#'
+#' @param dt data.table with features and target
+#' @param target_col Name of target column
+#' @param feature_cols Character vector of feature column names
+#' @param tau Quantile level(s) to predict (default: 0.5)
+#' @param num_trees Number of trees (default: 500)
+#' @param mtry Number of features per split (default: NULL = sqrt(p))
+#' @param min_node_size Minimum node size (default: 5)
+#' @param sample_fraction Fraction of observations per tree (default: 1.0)
+#' @param seed Random seed (default: NULL)
+#'
+#' @return ranger model object with quantile regression enabled
+#' @export
+train_quantile_ranger <- function(dt,
+                                   target_col,
+                                   feature_cols,
+                                   tau = 0.5,
+                                   num_trees = 500,
+                                   mtry = NULL,
+                                   min_node_size = 5,
+                                   sample_fraction = 1.0,
+                                   seed = NULL) {
+
+  # Set seed if provided
+  if (!is.null(seed)) set.seed(seed)
+
+  # Prepare data
+  dt_model <- dt[, c(feature_cols, target_col), with = FALSE]
+  dt_model <- na.omit(dt_model)
+
+  if (nrow(dt_model) == 0) {
+    stop("No complete cases after removing NAs")
+  }
+
+  # Create formula
+  formula <- as.formula(paste(target_col, "~", paste(feature_cols, collapse = " + ")))
+
+  # Train model
+  message(sprintf("Training Quantile Ranger: %d obs, %d features, tau = %s",
+                  nrow(dt_model), length(feature_cols), paste(tau, collapse = ", ")))
+
+  model <- ranger::ranger(
+    formula = formula,
+    data = dt_model,
+    num.trees = num_trees,
+    mtry = mtry,
+    min.node.size = min_node_size,
+    sample.fraction = sample_fraction,
+    quantreg = TRUE,  # Enable quantile regression
+    keep.inbag = TRUE,  # Required for quantile prediction
+    seed = seed
+  )
+
+  # Add metadata
+  model$target_col <- target_col
+  model$feature_cols <- feature_cols
+  model$tau <- tau
+
+  message(sprintf("Model trained: OOB R² = %.4f", model$r.squared))
+
+  model
+}
+
+
+#' Predict Quantiles from Ranger Model
+#'
+#' @param model ranger model object from train_quantile_ranger()
+#' @param newdata data.table with features (or NULL for training data)
+#' @param tau Quantile level(s) to predict
+#'
+#' @return data.table with quantile predictions
+#' @export
+predict_quantiles <- function(model, newdata = NULL, tau = 0.5) {
+
+  if (is.null(newdata)) {
+    stop("newdata is required for quantile prediction")
+  }
+
+  # Select feature columns
+  newdata_features <- newdata[, model$feature_cols, with = FALSE]
+
+  # Check for NAs
+  if (any(is.na(newdata_features))) {
+    warning("NAs detected in newdata - predictions will be NA for those rows")
+  }
+
+  # Predict quantiles
+  message(sprintf("Predicting %d quantiles for %d observations", length(tau), nrow(newdata)))
+
+  predictions <- lapply(tau, function(q) {
+    pred <- predict(model, data = newdata_features, type = "quantiles", quantiles = q)
+    pred$predictions[, 1]  # Extract quantile predictions
+  })
+
+  # Combine into data.table
+  pred_dt <- data.table::as.data.table(predictions)
+  names(pred_dt) <- paste0("q_", tau)
+
+  pred_dt
+}
+
+
+#' Train and Predict in One Step
+#'
+#' Convenience wrapper for training and immediate prediction.
+#'
+#' @param train_dt Training data
+#' @param test_dt Test data (optional, if NULL returns training predictions)
+#' @param target_col Target column name
+#' @param feature_cols Feature column names
+#' @param tau Quantile level(s)
+#' @param ... Additional arguments passed to train_quantile_ranger()
+#'
+#' @return List with model, train_predictions, test_predictions
+#' @export
+train_predict_quantiles <- function(train_dt, test_dt = NULL,
+                                     target_col, feature_cols, tau = 0.5, ...) {
+
+  # Train model
+  model <- train_quantile_ranger(
+    dt = train_dt,
+    target_col = target_col,
+    feature_cols = feature_cols,
+    tau = tau,
+    ...
+  )
+
+  # Predict on test data if provided
+  if (!is.null(test_dt)) {
+    test_pred <- predict_quantiles(model, newdata = test_dt, tau = tau)
+    test_pred[, date := test_dt$date]
+    test_pred[, symbol := test_dt$symbol]
+    test_pred[, actual := test_dt[[target_col]]]
+  } else {
+    test_pred <- NULL
+  }
+
+  list(
+    model = model,
+    test_predictions = test_pred
+  )
+}

@@ -93,7 +93,8 @@ calc_roll_spread <- function(dt, windows = c(21, 63)) {
         if (anyNA(x) || nrow(x) < 10) return(NA_real_)
         cov_val <- cov(x[, 1], x[, 2], use = "complete.obs")
         # Roll spread: 2 * sqrt(-cov)
-        # If cov is positive, spread is undefined (set to 0)
+        # If cov is NA or positive, spread is undefined
+        if (is.na(cov_val)) return(NA_real_)
         if (cov_val >= 0) return(0)
         2 * sqrt(-cov_val)
       },
@@ -128,9 +129,9 @@ calc_volume_volatility <- function(dt, windows = c(21, 63)) {
     # Coefficient of variation: sd(volume) / mean(volume)
     dt[, (nm) := data.table::frollapply(volume, n = w, FUN = function(x) {
       if (anyNA(x) || length(x) < 2) return(NA_real_)
-      m <- mean(x)
-      if (m == 0) return(NA_real_)
-      sd(x) / m
+      m <- mean(x, na.rm = TRUE)
+      if (is.na(m) || m == 0) return(NA_real_)
+      sd(x, na.rm = TRUE) / m
     }, align = "right"), by = symbol]
   }
 
@@ -144,15 +145,21 @@ calc_volume_volatility <- function(dt, windows = c(21, 63)) {
 #'
 #' @param dt data.table with columns: date, symbol, log_ret, volume, adjusted
 #' @param windows Lookback windows (default: c(21, 63))
+#' @param include_roll_spread Include Roll spread? (default: FALSE, unstable)
 #'
 #' @return data.table with all liquidity features
 #' @export
-calc_liquidity_features <- function(dt, windows = c(21, 63)) {
+calc_liquidity_features <- function(dt, windows = c(21, 63), include_roll_spread = FALSE) {
   dt <- data.table::copy(dt)
 
   dt <- calc_amihud_illiquidity(dt, windows)
   dt <- calc_turnover_ratio(dt, windows)
-  dt <- calc_roll_spread(dt, windows)
+
+  # Roll spread can be unstable with sparse data - disabled by default
+  if (include_roll_spread) {
+    dt <- calc_roll_spread(dt, windows)
+  }
+
   dt <- calc_volume_volatility(dt, windows)
 
   dt
