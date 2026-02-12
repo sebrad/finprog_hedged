@@ -178,13 +178,13 @@ sample_pairs <- unique(test_pred$pair)[1:min(6, length(unique(test_pred$pair)))]
 
 par(mfrow = c(3, 2), mar = c(4, 4, 3, 1))
 
-for (pair in sample_pairs) {
-  pair_pred <- test_pred[pair == pair]
+for (samp_pair in sample_pairs) {
+  pair_pred <- test_pred[pair == samp_pair]
 
   if (nrow(pair_pred) > 0) {
     plot(pair_pred$date, pair_pred$actual,
          type = "p", pch = 16, col = "black", cex = 0.5,
-         main = sprintf("%s - Correlation Quantile Predictions", pair),
+         main = sprintf("%s - Correlation Quantile Predictions", samp_pair),
          xlab = "Date", ylab = "Realized Correlation (1M)",
          ylim = c(-1, 1))
 
