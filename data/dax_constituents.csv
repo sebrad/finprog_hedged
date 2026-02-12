@@ -1,0 +1,41 @@
+name,ticker,sector
+Adidas,ADS.DE,Consumer Discretionary
+Airbus,AIR.DE,Industrials
+Allianz,ALV.DE,Financials
+BASF,BAS.DE,Materials
+Bayer,BAYN.DE,Healthcare
+Beiersdorf,BEI.DE,Consumer Staples
+BMW,BMW.DE,Consumer Discretionary
+Brenntag,BNR.DE,Industrials
+Continental,CON.DE,Consumer Discretionary
+Covestro,1COV.DE,Materials
+Daimler Truck,DTG.DE,Industrials
+Deutsche Bank,DBK.DE,Financials
+Deutsche Boerse,DB1.DE,Financials
+Deutsche Post,DPW.DE,Industrials
+Deutsche Telekom,DTE.DE,Communication Services
+E.ON,EOAN.DE,Utilities
+Fresenius,FRE.DE,Healthcare
+Fresenius Medical Care,FME.DE,Healthcare
+Hannover Re,HNR1.DE,Financials
+Heidelberg Materials,HEI.DE,Materials
+Henkel,HEN3.DE,Consumer Staples
+Infineon,IFX.DE,Technology
+Mercedes-Benz,MBG.DE,Consumer Discretionary
+Merck,MRK.DE,Healthcare
+MTU Aero Engines,MTX.DE,Industrials
+Munich Re,MUV2.DE,Financials
+Porsche,P911.DE,Consumer Discretionary
+Puma,PUM.DE,Consumer Discretionary
+Qiagen,QIA.DE,Healthcare
+RWE,RWE.DE,Utilities
+SAP,SAP.DE,Technology
+Sartorius,SRT3.DE,Healthcare
+Siemens,SIE.DE,Industrials
+Siemens Energy,ENR.DE,Industrials
+Siemens Healthineers,SHL.DE,Healthcare
+Symrise,SY1.DE,Materials
+Volkswagen,VOW3.DE,Consumer Discretionary
+Vonovia,VNA.DE,Real Estate
+Zalando,ZAL.DE,Consumer Discretionary
+Rheinmetall,RHM.DE,Industrials
