@@ -22,52 +22,67 @@ create_pairwise_data <- function(dt, symbols = NULL, include_self = FALSE) {
     pairs <- pairs[stock_a != stock_b]
   }
 
-  message(sprintf("Creating %d pairs from %d stocks", nrow(pairs), length(symbols)))
+  n_pairs <- nrow(pairs)
+  n_symbols <- length(symbols)
+  message(sprintf("Creating %d pairs from %d stocks", n_pairs, n_symbols))
 
-  # For each date, create all pairs
-  all_dates <- sort(unique(dt$date))
+  start_time <- Sys.time()
 
-  pairwise_data <- lapply(all_dates, function(d) {
-    dt_date <- dt[date == d]
+  # OPTIMIZED APPROACH: Use data.table joins instead of nested loops
+  dt <- data.table::copy(dt)
 
-    result <- lapply(1:nrow(pairs), function(i) {
-      stock_a <- pairs$stock_a[i]
-      stock_b <- pairs$stock_b[i]
+  # Get columns to include (exclude date and symbol)
+  value_cols <- setdiff(names(dt), c("date", "symbol"))
 
-      data_a <- dt_date[symbol == stock_a]
-      data_b <- dt_date[symbol == stock_b]
+  message(sprintf("Using vectorized joins for %d value columns...", length(value_cols)))
 
-      if (nrow(data_a) == 0 || nrow(data_b) == 0) {
-        return(NULL)
-      }
+  # Prepare data for merging (keep symbol column as is)
+  dt_clean <- dt[, c("date", "symbol", value_cols), with = FALSE]
 
-      # Combine
-      pair_data <- data.table::data.table(
-        date = d,
-        stock_a = stock_a,
-        stock_b = stock_b
-      )
+  message("Performing cross-join merge (this may take a moment)...")
 
-      # Add stock A data with suffix
-      for (col in setdiff(names(data_a), c("date", "symbol"))) {
-        pair_data[[paste0(col, "_a")]] <- data_a[[col]]
-      }
+  # Step 1: Create date × pairs combinations
+  all_dates <- unique(dt_clean$date)
+  date_pairs <- data.table::CJ(date = all_dates, stock_a = pairs$stock_a, stock_b = pairs$stock_b)
 
-      # Add stock B data with suffix
-      for (col in setdiff(names(data_b), c("date", "symbol"))) {
-        pair_data[[paste0(col, "_b")]] <- data_b[[col]]
-      }
+  message(sprintf("  Created %d date-pair combinations", nrow(date_pairs)))
 
-      pair_data
-    })
+  # Step 2: Merge with stock A data
+  dt_a <- data.table::copy(dt_clean)
+  data.table::setnames(dt_a, "symbol", "stock_a")
+  data.table::setnames(dt_a, value_cols, paste0(value_cols, "_a"))
+  data.table::setkey(dt_a, date, stock_a)
+  data.table::setkey(date_pairs, date, stock_a)
 
-    data.table::rbindlist(result, fill = TRUE)
-  })
+  pairwise_dt <- merge(date_pairs, dt_a, by = c("date", "stock_a"))
 
-  pairwise_dt <- data.table::rbindlist(pairwise_data, fill = TRUE)
+  message(sprintf("  After joining stock_a: %d rows", nrow(pairwise_dt)))
+
+  # Step 3: Merge with stock B data
+  dt_b <- data.table::copy(dt_clean)
+  data.table::setnames(dt_b, "symbol", "stock_b")
+  data.table::setnames(dt_b, value_cols, paste0(value_cols, "_b"))
+  data.table::setkey(dt_b, date, stock_b)
+  data.table::setkey(pairwise_dt, date, stock_b)
+
+  pairwise_dt <- merge(pairwise_dt, dt_b, by = c("date", "stock_b"))
+
+  message(sprintf("  After joining stock_b: %d rows", nrow(pairwise_dt)))
+
+  # Reorder columns: date, stock_a, stock_b, then all _a cols, then all _b cols
+  col_order <- c("date", "stock_a", "stock_b",
+                 paste0(value_cols, "_a"),
+                 paste0(value_cols, "_b"))
+
+  pairwise_dt <- pairwise_dt[, col_order, with = FALSE]
+
+  # Set key for efficient filtering
   data.table::setkeyv(pairwise_dt, c("stock_a", "stock_b", "date"))
 
-  message(sprintf("Pairwise data created: %d observations", nrow(pairwise_dt)))
+  total_time <- as.numeric(difftime(Sys.time(), start_time, units = "secs"))
+
+  message(sprintf("Pairwise data created: %d observations in %.1f seconds (%.0f obs/sec)",
+                  nrow(pairwise_dt), total_time, nrow(pairwise_dt) / total_time))
 
   pairwise_dt
 }
@@ -140,10 +155,28 @@ calc_forward_correlation <- function(dt, horizon = 21, min_obs = 10, return_col 
     stop(sprintf("Columns %s and %s not found in data", ret_col_a, ret_col_b))
   }
 
+  # Count pairs
+  n_pairs_total <- nrow(unique(dt[, .(stock_a, stock_b)]))
+
   message(sprintf("Computing forward correlation (horizon = %d days, using %s)...", horizon, return_col))
+  message(sprintf("Processing %d stock pairs...", n_pairs_total))
+
+  start_time <- Sys.time()
+  pair_counter <- 0
 
   # Compute forward correlation for each pair
   dt[, (target_name) := {
+
+    pair_counter <<- pair_counter + 1
+
+    # Progress message every 10 pairs or for first/last
+    if (pair_counter %% 10 == 0 || pair_counter == 1 || pair_counter == n_pairs_total) {
+      elapsed <- as.numeric(difftime(Sys.time(), start_time, units = "secs"))
+      pct_complete <- pair_counter / n_pairs_total * 100
+      message(sprintf("    [%3.0f%%] Pair %d/%d (%s-%s) - %.1fs elapsed",
+                      pct_complete, pair_counter, n_pairs_total,
+                      stock_a[1], stock_b[1], elapsed))
+    }
 
     # Compute correlation for each time point
     sapply(seq_len(.N), function(i) {
@@ -170,8 +203,12 @@ calc_forward_correlation <- function(dt, horizon = 21, min_obs = 10, return_col 
 
   }, by = .(stock_a, stock_b)]
 
-  message(sprintf("  Forward correlation computed: %d non-NA values",
-                  sum(!is.na(dt[[target_name]]))))
+  total_time <- as.numeric(difftime(Sys.time(), start_time, units = "secs"))
+  n_non_na <- sum(!is.na(dt[[target_name]]))
+  pct_valid <- n_non_na / nrow(dt) * 100
+
+  message(sprintf("  Forward correlation computed: %d non-NA values (%.1f%%) in %.1f seconds",
+                  n_non_na, pct_valid, total_time))
 
   dt
 }

@@ -246,8 +246,18 @@ train_predict_linear_quantiles <- function(train_dt, test_dt = NULL,
   # Predict on test data if provided
   if (!is.null(test_dt)) {
     test_pred <- predict_linear_quantiles(model, newdata = test_dt, tau = tau)
-    test_pred[, date := test_dt$date]
-    test_pred[, symbol := test_dt$symbol]
+
+    # Add date if available
+    if ("date" %in% names(test_dt)) {
+      test_pred[, date := test_dt$date]
+    }
+
+    # Add symbol if available (not present in pairwise data)
+    if ("symbol" %in% names(test_dt)) {
+      test_pred[, symbol := test_dt$symbol]
+    }
+
+    # Add actual target values
     test_pred[, actual := test_dt[[target_col]]]
   } else {
     test_pred <- NULL

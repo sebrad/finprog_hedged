@@ -8,20 +8,26 @@
 #' @param tau Quantile levels to predict
 #' @param train_end Last date for training
 #' @param test_start First date for testing
+#' @param test_end Last date for testing (optional, default: all data from test_start)
 #' @param model_type Model type (default: "ranger")
 #' @param seed Random seed
 #'
 #' @return List with model, train_data, test_data, test_predictions
 #' @export
 train_returns_quantiles <- function(data, target_col, feature_cols, tau,
-                                     train_end, test_start,
+                                     train_end, test_start, test_end = NULL,
                                      model_type = "ranger", seed = 42) {
 
   message(sprintf("Training Returns model: %s", target_col))
 
   # Split
   train_data <- data[date <= train_end]
-  test_data <- data[date >= test_start]
+
+  if (is.null(test_end)) {
+    test_data <- data[date >= test_start]
+  } else {
+    test_data <- data[date >= test_start & date <= test_end]
+  }
 
   message(sprintf("  Train: %d obs, Test: %d obs", nrow(train_data), nrow(test_data)))
 
@@ -77,20 +83,26 @@ train_returns_quantiles <- function(data, target_col, feature_cols, tau,
 #' @param tau Quantile levels to predict
 #' @param train_end Last date for training
 #' @param test_start First date for testing
+#' @param test_end Last date for testing (optional, default: all data from test_start)
 #' @param model_type Model type (default: "ranger")
 #' @param seed Random seed
 #'
 #' @return List with model, train_data, test_data, test_predictions
 #' @export
 train_volatility_quantiles <- function(data, target_col, feature_cols, tau,
-                                        train_end, test_start,
+                                        train_end, test_start, test_end = NULL,
                                         model_type = "ranger", seed = 42) {
 
   message(sprintf("Training Volatility model: %s", target_col))
 
   # Split
   train_data <- data[date <= train_end]
-  test_data <- data[date >= test_start]
+
+  if (is.null(test_end)) {
+    test_data <- data[date >= test_start]
+  } else {
+    test_data <- data[date >= test_start & date <= test_end]
+  }
 
   message(sprintf("  Train: %d obs, Test: %d obs", nrow(train_data), nrow(test_data)))
 
@@ -146,20 +158,26 @@ train_volatility_quantiles <- function(data, target_col, feature_cols, tau,
 #' @param tau Quantile levels to predict
 #' @param train_end Last date for training
 #' @param test_start First date for testing
+#' @param test_end Last date for testing (optional, default: all data from test_start)
 #' @param model_type Model type (default: "ranger")
 #' @param seed Random seed
 #'
 #' @return List with model, train_data, test_data, test_predictions
 #' @export
 train_correlation_quantiles <- function(pairwise_data, target_col, feature_cols, tau,
-                                         train_end, test_start,
+                                         train_end, test_start, test_end = NULL,
                                          model_type = "ranger", seed = 42) {
 
   message(sprintf("Training Correlation model: %s", target_col))
 
   # Split
   train_data <- pairwise_data[date <= train_end]
-  test_data <- pairwise_data[date >= test_start]
+
+  if (is.null(test_end)) {
+    test_data <- pairwise_data[date >= test_start]
+  } else {
+    test_data <- pairwise_data[date >= test_start & date <= test_end]
+  }
 
   message(sprintf("  Train: %d obs, Test: %d obs", nrow(train_data), nrow(test_data)))
 
