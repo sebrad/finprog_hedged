@@ -23,6 +23,7 @@ source("R/01_data/prepare.R")
 source("R/01_data/hedging.R")
 source("R/01_data/pairwise_data.R")
 source("R/01_data/pairwise_data_optimized.R")  # Memory-optimized versions
+source("R/01_data/pairwise_data_fast.R")       # Fast correlation computation
 source("R/02_features/technical.R")
 source("R/02_features/liquidity.R")
 source("R/02_features/acceleration.R")
@@ -41,8 +42,9 @@ message("")
 # GLOBAL CONFIG
 # ==============================================================================
 
-# 10 liquid DAX stocks
+# 20 liquid DAX stocks
 STOCKS <- c(
+  # Original 10
   "SAP.DE",   # SAP
   "SIE.DE",   # Siemens
   "ALV.DE",   # Allianz
@@ -52,7 +54,18 @@ STOCKS <- c(
   "BAS.DE",   # BASF
   "VNA.DE",   # Vonovia
   "ADS.DE",   # Adidas
-  "HEN3.DE"   # Henkel
+  "HEN3.DE"  # Henkel
+  # Additional 10
+  # "VOW3.DE",  # Volkswagen
+  # "DBK.DE",   # Deutsche Bank
+  # "DB1.DE",   # Deutsche Börse
+  # "MUV2.DE",  # Munich Re
+  # "BEI.DE",   # Beiersdorf
+  # "FRE.DE",   # Fresenius
+  # "RWE.DE",   # RWE
+  # "HEI.DE",   # HeidelbergCement
+  # "IFX.DE",   # Infineon
+  # "CON.DE"    # Continental
 )
 
 INDEX_SYMBOL <- DAX_TICKER
@@ -62,7 +75,7 @@ FROM_DATE <- as.Date("2005-01-01")
 TO_DATE <- Sys.Date()
 
 # Train/Test split
-TRAIN_END <- as.Date("2010-01-01")  # Ende der Trainingsperiode
+TRAIN_END <- as.Date("2007-01-01")  # Ende der Trainingsperiode
 TEST_START <- TRAIN_END + 21         # Gap von 21 Tagen
 TEST_END <- TEST_START + 21          # Test nur für TARGET_HORIZON
 
@@ -76,6 +89,11 @@ TAU <- DEFAULT_TAU
 USE_CHUNKED_PROCESSING <- TRUE   # Use memory-optimized pairwise data creation
 DATE_CHUNK_SIZE <- 200            # Process N dates at a time (lower = less RAM)
 PAIRWISE_KEEP_COLS <- NULL       # NULL = keep all, or c("hedged_ret", "log_ret", "beta")
+
+# Performance optimization
+CORR_METHOD <- "fast"            # "original", "fast", or "robust"
+# "fast" = Matrix-based (100x faster! 1 cor() per date)
+# "robust" = Pair-based fallback (handles edge cases)
 
 message(sprintf("Stocks: %d (%s)", length(STOCKS), paste(STOCKS, collapse = ", ")))
 message(sprintf("Date range: %s to %s (%.1f years)",
@@ -172,6 +190,11 @@ result_hedged_returns <- train_returns_quantiles(
 message(sprintf("  Returns model trained: OOB R² = %.4f",
                 result_hedged_returns$model$r.squared))
 
+# Cleanup: Returns data no longer needed
+message("  Cleaning up memory...")
+rm(data_hedged_returns)
+gc(verbose = FALSE)
+
 # --- Volatility Model (Hedged) ---
 
 message("[4/7] Training hedged volatility model...")
@@ -194,6 +217,11 @@ result_hedged_volatility <- train_volatility_quantiles(
 
 message(sprintf("  Volatility model trained: OOB R² = %.4f",
                 result_hedged_volatility$model$r.squared))
+
+# Cleanup: Volatility data and base hedged data no longer needed
+message("  Cleaning up memory...")
+rm(data_hedged_vol, data_hedged)
+gc(verbose = FALSE)
 
 # --- Correlation Model (Hedged) ---
 
@@ -228,12 +256,37 @@ if (USE_CHUNKED_PROCESSING) {
   pairwise_hedged <- create_pairwise_data(data_for_pairs_hedged, symbols = STOCKS,
                                            include_self = FALSE)
 }
-pairwise_hedged <- calc_forward_correlation(pairwise_hedged, horizon = TARGET_HORIZON,
-                                             min_obs = 10, return_col = "hedged_ret")
+
+# Cleanup: Pairwise input data no longer needed
+message("  Cleaning up memory...")
+rm(data_for_pairs_hedged)
+gc(verbose = FALSE)
+
+# Calculate forward correlation (dispatch to optimized version)
+message(sprintf("  Computing forward correlation (method: %s)...", CORR_METHOD))
+if (CORR_METHOD == "fast") {
+  pairwise_hedged <- calc_forward_correlation_fast(pairwise_hedged, horizon = TARGET_HORIZON,
+                                                    min_obs = 10, return_col = "hedged_ret")
+} else if (CORR_METHOD == "robust") {
+  pairwise_hedged <- calc_forward_correlation_robust(pairwise_hedged, horizon = TARGET_HORIZON,
+                                                      min_obs = 10, return_col = "hedged_ret")
+} else {
+  pairwise_hedged <- calc_forward_correlation(pairwise_hedged, horizon = TARGET_HORIZON,
+                                               min_obs = 10, return_col = "hedged_ret")
+}
 pairwise_hedged <- create_cross_features(pairwise_hedged)
 
 target_hedged_corr <- paste0("fwd_corr_", TARGET_HORIZON)
 features_hedged_corr <- get_cross_feature_names(pairwise_hedged)
+
+# Remove irrelevant columns - keep identifiers, date, target + features
+message("  Removing irrelevant columns...")
+keep_cols <- c("stock_a", "stock_b", "date", target_hedged_corr, features_hedged_corr)
+remove_cols <- setdiff(names(pairwise_hedged), keep_cols)
+pairwise_hedged[, (remove_cols) := NULL]
+message(sprintf("    Removed %d columns, kept %d (identifiers + date + target + features)",
+                length(remove_cols), length(keep_cols)))
+gc(verbose = FALSE)
 
 result_hedged_correlation <- train_correlation_quantiles(
   pairwise_data = pairwise_hedged,
@@ -249,6 +302,11 @@ result_hedged_correlation <- train_correlation_quantiles(
 
 message(sprintf("  Correlation model trained: OOB R² = %.4f",
                 result_hedged_correlation$model$r.squared))
+
+# Cleanup: Pairwise data no longer needed
+message("  Cleaning up memory...")
+rm(pairwise_hedged)
+gc(verbose = FALSE)
 
 # --- Save Hedged Results ---
 
@@ -357,6 +415,11 @@ result_total_returns <- train_returns_quantiles(
 message(sprintf("  Returns model trained: OOB R² = %.4f",
                 result_total_returns$model$r.squared))
 
+# Cleanup: Total returns data no longer needed
+message("  Cleaning up memory...")
+rm(data_total_returns)
+gc(verbose = FALSE)
+
 # --- Volatility Model (Total) ---
 
 message("    Training total volatility model...")
@@ -379,6 +442,11 @@ result_total_volatility <- train_volatility_quantiles(
 
 message(sprintf("  Volatility model trained: OOB R² = %.4f",
                 result_total_volatility$model$r.squared))
+
+# Cleanup: Volatility data and base total data no longer needed
+message("  Cleaning up memory...")
+rm(data_total_vol, data_total)
+gc(verbose = FALSE)
 
 # --- Correlation Model (Total) ---
 
@@ -411,12 +479,37 @@ if (USE_CHUNKED_PROCESSING) {
                                           symbols = c(STOCKS, INDEX_SYMBOL),
                                           include_self = FALSE)
 }
-pairwise_total <- calc_forward_correlation(pairwise_total, horizon = TARGET_HORIZON,
-                                            min_obs = 10, return_col = "log_ret")
+
+# Cleanup: Pairwise input data and raw_data no longer needed
+message("  Cleaning up memory...")
+rm(data_for_pairs_total, raw_data)
+gc(verbose = FALSE)
+
+# Calculate forward correlation (dispatch to optimized version)
+message(sprintf("  Computing forward correlation (method: %s)...", CORR_METHOD))
+if (CORR_METHOD == "fast") {
+  pairwise_total <- calc_forward_correlation_fast(pairwise_total, horizon = TARGET_HORIZON,
+                                                   min_obs = 10, return_col = "log_ret")
+} else if (CORR_METHOD == "robust") {
+  pairwise_total <- calc_forward_correlation_robust(pairwise_total, horizon = TARGET_HORIZON,
+                                                     min_obs = 10, return_col = "log_ret")
+} else {
+  pairwise_total <- calc_forward_correlation(pairwise_total, horizon = TARGET_HORIZON,
+                                              min_obs = 10, return_col = "log_ret")
+}
 pairwise_total <- create_cross_features(pairwise_total)
 
 target_total_corr <- paste0("fwd_corr_", TARGET_HORIZON)
 features_total_corr <- get_cross_feature_names(pairwise_total)
+
+# Remove irrelevant columns - keep identifiers, date, target + features
+message("  Removing irrelevant columns...")
+keep_cols <- c("stock_a", "stock_b", "date", target_total_corr, features_total_corr)
+remove_cols <- setdiff(names(pairwise_total), keep_cols)
+pairwise_total[, (remove_cols) := NULL]
+message(sprintf("    Removed %d columns, kept %d (identifiers + date + target + features)",
+                length(remove_cols), length(keep_cols)))
+gc(verbose = FALSE)
 
 result_total_correlation <- train_correlation_quantiles(
   pairwise_data = pairwise_total,
@@ -432,6 +525,11 @@ result_total_correlation <- train_correlation_quantiles(
 
 message(sprintf("  Correlation model trained: OOB R² = %.4f",
                 result_total_correlation$model$r.squared))
+
+# Cleanup: Pairwise data no longer needed
+message("  Cleaning up memory...")
+rm(pairwise_total)
+gc(verbose = FALSE)
 
 # --- Save Total Results ---
 

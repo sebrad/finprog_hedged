@@ -20,7 +20,7 @@ train_quantile_ranger <- function(dt,
                                    target_col,
                                    feature_cols,
                                    tau = 0.5,
-                                   num_trees = 500,
+                                   num_trees = 50,
                                    mtry = NULL,
                                    min_node_size = 5,
                                    sample_fraction = 1.0,
@@ -43,6 +43,19 @@ train_quantile_ranger <- function(dt,
 
   if (nrow(dt_model) == 0) {
     stop("No complete cases after removing NAs")
+  }
+
+  # Limit observations per tree to max 10,000
+  n_obs <- nrow(dt_model)
+  max_obs_per_tree <- 1e4
+
+  if (n_obs > max_obs_per_tree) {
+    sample_fraction <- max_obs_per_tree / n_obs
+    message(sprintf("  Limiting to %.0f obs/tree (%.1f%% of %d obs)",
+                    max_obs_per_tree, sample_fraction * 100, n_obs))
+  } else {
+    # Use provided sample_fraction or default 1.0
+    if (sample_fraction > 1.0) sample_fraction <- 1.0
   }
 
   # Create formula
