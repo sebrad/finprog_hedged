@@ -77,7 +77,7 @@ TO_DATE <- Sys.Date()
 # Train/Test split
 TRAIN_END <- as.Date("2007-01-01")  # Ende der Trainingsperiode
 TEST_START <- TRAIN_END + 21         # Gap von 21 Tagen
-TEST_END <- TEST_START + 21          # Test nur für TARGET_HORIZON
+TEST_END <- TEST_START + 1          # Test nur für TARGET_HORIZON
 
 # Forecast horizon
 TARGET_HORIZON <- 21
@@ -303,6 +303,9 @@ result_hedged_correlation <- train_correlation_quantiles(
 message(sprintf("  Correlation model trained: OOB R² = %.4f",
                 result_hedged_correlation$model$r.squared))
 
+# Save metadata before cleanup
+n_pairs_hedged <- nrow(unique(pairwise_hedged[, .(stock_a, stock_b)]))
+
 # Cleanup: Pairwise data no longer needed
 message("  Cleaning up memory...")
 rm(pairwise_hedged)
@@ -346,7 +349,7 @@ metadata_hedged <- list(
     ),
     correlation = list(
       target = target_hedged_corr,
-      n_pairs = nrow(unique(pairwise_hedged[, .(stock_a, stock_b)])),
+      n_pairs = n_pairs_hedged,
       n_features = length(features_hedged_corr),
       oob_r2 = result_hedged_correlation$model$r.squared
     )
@@ -526,6 +529,9 @@ result_total_correlation <- train_correlation_quantiles(
 message(sprintf("  Correlation model trained: OOB R² = %.4f",
                 result_total_correlation$model$r.squared))
 
+# Save metadata before cleanup
+n_pairs_total <- nrow(unique(pairwise_total[, .(stock_a, stock_b)]))
+
 # Cleanup: Pairwise data no longer needed
 message("  Cleaning up memory...")
 rm(pairwise_total)
@@ -572,7 +578,7 @@ metadata_total <- list(
     ),
     correlation = list(
       target = target_total_corr,
-      n_pairs = nrow(unique(pairwise_total[, .(stock_a, stock_b)])),
+      n_pairs = n_pairs_total,
       n_features = length(features_total_corr),
       oob_r2 = result_total_correlation$model$r.squared
     )

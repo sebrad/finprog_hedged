@@ -20,9 +20,9 @@ train_quantile_ranger <- function(dt,
                                    target_col,
                                    feature_cols,
                                    tau = 0.5,
-                                   num_trees = 50,
+                                   num_trees = 100,
                                    mtry = NULL,
-                                   min_node_size = 5,
+                                   min_node_size = 200,
                                    sample_fraction = 1.0,
                                    num_threads = NULL,
                                    seed = NULL) {
@@ -37,12 +37,20 @@ train_quantile_ranger <- function(dt,
 
   message(sprintf("Using %d threads for training", num_threads))
 
-  # Prepare data
-  dt_model <- dt[, c(feature_cols, target_col), with = FALSE]
-  dt_model <- na.omit(dt_model)
+  # Prepare data (assume columns already selected upstream)
+  # Check for NAs efficiently (no copy)
+  complete_idx <- complete.cases(dt)
 
-  if (nrow(dt_model) == 0) {
+  if (sum(complete_idx) == 0) {
     stop("No complete cases after removing NAs")
+  }
+
+  # Only copy if there are actually NAs
+  if (all(complete_idx)) {
+    dt_model <- dt  # No NAs - no copy needed!
+  } else {
+    dt_model <- dt[complete_idx]  # Has NAs - minimal copy
+    message(sprintf("  Removed %d rows with NAs", sum(!complete_idx)))
   }
 
   # Limit observations per tree to max 10,000

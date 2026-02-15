@@ -2,15 +2,16 @@
 #'
 #' Functions to calculate portfolio beta and prepare for Monte Carlo simulation.
 
-#' Calculate Portfolio Beta
+#' Calculate Portfolio Beta (Direct Method)
 #'
-#' Computes portfolio beta as weighted average of individual stock betas.
+#' Computes portfolio beta by regressing portfolio returns on market index.
+#' Uses correct log return aggregation: r_portfolio = log(exp(r_matrix) %*% w)
 #'
 #' @param selected_stocks data.table with selected stocks
-#' @param stock_data data.table with stock features including beta
+#' @param stock_data data.table with historical returns (must have log_ret column)
 #' @param weights Numeric vector of portfolio weights (default: equal weight)
 #'
-#' @return List with portfolio_beta, weights, and individual betas
+#' @return List with portfolio_beta, weights
 #' @export
 calc_portfolio_beta <- function(selected_stocks, stock_data, weights = NULL) {
 
@@ -35,40 +36,62 @@ calc_portfolio_beta <- function(selected_stocks, stock_data, weights = NULL) {
     message("  Using provided weights")
   }
 
-  # Extract betas for selected stocks (use most recent beta)
-  # Get latest date for each stock
-  latest_betas <- stock_data[symbol %in% symbols, .SD[date == max(date)], by = symbol]
+  # Prepare returns matrix (dates × stocks)
+  # Filter to selected stocks only
+  returns_data <- stock_data[symbol %in% symbols]
 
-  if (nrow(latest_betas) != n_stocks) {
-    missing <- setdiff(symbols, latest_betas$symbol)
-    stop(sprintf("Beta not found for stocks: %s", paste(missing, collapse = ", ")))
+  # Get DAX returns (index)
+  dax_data <- stock_data[symbol == DAX_TICKER]
+
+  if (nrow(dax_data) == 0) {
+    stop("DAX returns not found in stock_data")
   }
 
-  if (!"beta" %in% names(latest_betas)) {
-    stop("Column 'beta' not found in stock_data")
+  # Pivot to wide format (dates × stocks)
+  returns_wide <- dcast(returns_data, date ~ symbol, value.var = "log_ret")
+  dax_wide <- dax_data[, .(date, dax_ret = log_ret)]
+
+  # Merge with DAX
+  returns_merged <- merge(returns_wide, dax_wide, by = "date")
+
+  # Check for NAs
+  stock_cols <- symbols
+  if (any(!stock_cols %in% names(returns_merged))) {
+    missing <- setdiff(stock_cols, names(returns_merged))
+    stop(sprintf("Missing stock columns: %s", paste(missing, collapse = ", ")))
   }
 
-  # Align betas with symbols order
-  betas <- latest_betas[match(symbols, symbol)]$beta
+  # Extract returns matrix (complete cases only)
+  returns_matrix <- as.matrix(returns_merged[, stock_cols, with = FALSE])
+  dax_returns <- returns_merged$dax_ret
 
-  if (any(is.na(betas))) {
-    na_stocks <- symbols[is.na(betas)]
-    stop(sprintf("NA betas found for stocks: %s", paste(na_stocks, collapse = ", ")))
+  complete_idx <- complete.cases(returns_matrix) & !is.na(dax_returns)
+  returns_matrix <- returns_matrix[complete_idx, ]
+  dax_returns <- dax_returns[complete_idx]
+
+  n_obs <- nrow(returns_matrix)
+  message(sprintf("  Using %d complete observations for beta estimation", n_obs))
+
+  if (n_obs < 63) {
+    warning(sprintf("Only %d observations available (minimum 63 recommended)", n_obs))
   }
 
-  # Calculate portfolio beta
-  portfolio_beta <- sum(weights * betas)
+  # Calculate portfolio returns (correct log return aggregation)
+  # r_portfolio = log(exp(r_matrix) %*% w)
+  w <- weights[symbols]  # Align weights with matrix columns
+  portfolio_returns_log <- log(exp(returns_matrix) %*% w)
 
-  message(sprintf("  Individual betas: %s",
-                  paste(sprintf("%s=%.3f", symbols, betas), collapse = ", ")))
-  message(sprintf("  Portfolio beta: %.4f", portfolio_beta))
+  # Calculate portfolio beta: β = cov(r_p, r_m) / var(r_m)
+  portfolio_beta <- cov(portfolio_returns_log, dax_returns) / var(dax_returns)
+
+  message(sprintf("  Portfolio beta (direct regression): %.4f", portfolio_beta))
 
   list(
-    portfolio_beta = portfolio_beta,
+    portfolio_beta = as.numeric(portfolio_beta),
     weights = weights,
-    individual_betas = setNames(betas, symbols),
     n_stocks = n_stocks,
-    symbols = symbols
+    symbols = symbols,
+    n_obs = n_obs
   )
 }
 
@@ -247,8 +270,7 @@ setup_portfolio_for_mc <- function(selected_stocks,
     n_stocks = n_stocks,
     weights = beta_result$weights,
 
-    # Beta and hedging
-    individual_betas = beta_result$individual_betas,
+    # Beta and hedging (portfolio-level, not individual)
     portfolio_beta = beta_result$portfolio_beta,
     portfolio_value = portfolio_value,
     hedge_ratio = hedge_ratio,
@@ -263,6 +285,7 @@ setup_portfolio_for_mc <- function(selected_stocks,
 
     # Metadata
     selected_stocks = selected_stocks,
+    n_obs_beta = beta_result$n_obs,
     created = Sys.time()
   )
 
@@ -288,14 +311,14 @@ print.portfolio_setup <- function(x, ...) {
 
   cat("Weights:\n")
   for (i in seq_along(x$symbols)) {
-    cat(sprintf("  %s: %.4f (beta = %.3f)\n",
-                x$symbols[i], x$weights[i], x$individual_betas[i]))
+    cat(sprintf("  %s: %.4f\n", x$symbols[i], x$weights[i]))
   }
   cat("\n")
 
   cat("Portfolio Metrics:\n")
   cat(sprintf("  Portfolio Value:  $%.0f\n", x$portfolio_value))
-  cat(sprintf("  Portfolio Beta:   %.4f\n", x$portfolio_beta))
+  cat(sprintf("  Portfolio Beta:   %.4f (direct regression, %d obs)\n",
+              x$portfolio_beta, x$n_obs_beta))
   cat(sprintf("  Hedge Ratio:      %.2f%%\n", x$hedge_ratio * 100))
   cat(sprintf("  Hedge Notional:   $%.0f\n", x$hedge_notional))
   cat(sprintf("  Effective Beta:   %.4f\n", x$effective_beta))

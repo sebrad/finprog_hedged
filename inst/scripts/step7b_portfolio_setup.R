@@ -54,21 +54,36 @@ correlation_matrix <- readRDS("output/stock_selection/correlation_matrix.rds")
 message(sprintf("  Selected stocks: %d", nrow(selected_stocks)))
 message(sprintf("  Symbols: %s", paste(selected_stocks$symbol, collapse = ", ")))
 
-# Step 6: NON-HEDGED predictions (for MC simulation!)
-# IMPORTANT: Use non-hedged returns for simulation, not hedged returns!
-non_hedged_returns <- readRDS("output/non_hedged_full/returns_predictions.rds")
-non_hedged_corr <- readRDS("output/non_hedged_full/correlation_predictions.rds")
+# Step 6: TOTAL (non-hedged) predictions (for MC simulation!)
+# IMPORTANT: Use total returns for simulation, not hedged returns!
+non_hedged_returns <- readRDS("output/total_full/returns_predictions.rds")
+non_hedged_corr <- readRDS("output/total_full/correlation_predictions.rds")
 
 message(sprintf("  Non-hedged return predictions: %d obs", nrow(non_hedged_returns)))
 message(sprintf("  Non-hedged correlation predictions: %d pairs", nrow(non_hedged_corr)))
 
-# Step 2a: Stock data (for beta lookup)
-hedged_data <- readRDS("output/hedged_use_case/hedged_data.rds")
+# Calculate Beta on-the-fly
+message("  Calculating Beta for selected stocks...")
 
-# Extract unique stocks with latest beta
-stock_data <- hedged_data[, .SD[date == max(date)], by = symbol]
+# Load data preparation functions
+source("R/01_data/download.R")
+source("R/01_data/prepare.R")
+source("R/01_data/hedging.R")
 
-message(sprintf("  Stock data: %d stocks with beta", nrow(stock_data)))
+# Download recent data for beta calculation
+selected_symbols <- selected_stocks$symbol
+FROM_DATE <- Sys.Date() - 365 * 2  # 2 years history
+TO_DATE <- Sys.Date()
+
+raw_data <- download_yahoo(c(selected_symbols, DAX_TICKER), FROM_DATE, TO_DATE)
+raw_data <- calc_log_returns(raw_data)
+
+# Keep full history for beta calculation (need all dates, not just latest!)
+# Include DAX for regression
+stock_data <- raw_data[symbol %in% c(selected_symbols, DAX_TICKER)]
+
+message(sprintf("  Downloaded %d stocks + DAX, %d total observations",
+                length(selected_symbols), nrow(stock_data)))
 message("")
 
 # ==============================================================================
@@ -78,7 +93,6 @@ message("")
 message("[2/3] Verifying data consistency...")
 
 # Check that selected stocks exist in predictions
-selected_symbols <- selected_stocks$symbol
 missing_in_returns <- setdiff(selected_symbols, unique(non_hedged_returns$symbol))
 missing_in_stock_data <- setdiff(selected_symbols, unique(stock_data$symbol))
 
@@ -94,13 +108,6 @@ if (length(missing_in_stock_data) > 0) {
 
 message(sprintf("  ✓ All %d selected stocks found in predictions", length(selected_symbols)))
 message(sprintf("  ✓ All %d selected stocks found in stock data", length(selected_symbols)))
-
-# Check beta column exists
-if (!"beta" %in% names(stock_data)) {
-  stop("Column 'beta' not found in stock_data")
-}
-
-message(sprintf("  ✓ Beta column found in stock data"))
 message("")
 
 # ==============================================================================
@@ -151,7 +158,6 @@ saveRDS(portfolio, file.path(output_dir, "portfolio_setup.rds"))
 summary_table <- data.table(
   Symbol = portfolio$symbols,
   Weight = portfolio$weights,
-  Beta = portfolio$individual_betas,
   `P(Win)` = selected_stocks[match(portfolio$symbols, symbol)]$p_win,
   `Info Ratio` = selected_stocks[match(portfolio$symbols, symbol)]$information_ratio,
   `Avg Corr` = selected_stocks[match(portfolio$symbols, symbol)]$avg_correlation
@@ -191,8 +197,7 @@ message("")
 message("Portfolio Composition:")
 for (i in seq_along(portfolio$symbols)) {
   s <- portfolio$symbols[i]
-  message(sprintf("  %s: %.2f%% (beta = %.3f)",
-                  s, portfolio$weights[i] * 100, portfolio$individual_betas[i]))
+  message(sprintf("  %s: %.2f%%", s, portfolio$weights[i] * 100))
 }
 message("")
 

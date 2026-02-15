@@ -143,13 +143,14 @@ calc_avg_correlation_matrix <- function(correlation_predictions, tau = DEFAULT_T
   for (i in 1:(n_stocks - 1)) {
     for (j in (i + 1):n_stocks) {
 
-      stock_a <- symbols[i]
-      stock_b <- symbols[j]
+      stock_a_val <- symbols[i]
+      stock_b_val <- symbols[j]
 
       # Find this pair in predictions (order-independent)
+      # Use ..var to reference external variables in data.table
       pair_data <- correlation_predictions[
-        (stock_a == stock_a & stock_b == stock_b) |
-        (stock_a == stock_b & stock_b == stock_a)
+        (stock_a == stock_a_val & stock_b == stock_b_val) |
+        (stock_a == stock_b_val & stock_b == stock_a_val)
       ]
 
       if (nrow(pair_data) > 0) {

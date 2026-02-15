@@ -20,16 +20,21 @@ train_returns_quantiles <- function(data, target_col, feature_cols, tau,
 
   message(sprintf("Training Returns model: %s", target_col))
 
-  # Split
-  train_data <- data[date <= train_end]
+  # Get indices (no copy!)
+  train_idx <- which(data$date <= train_end)
 
   if (is.null(test_end)) {
-    test_data <- data[date >= test_start]
+    test_idx <- which(data$date >= test_start)
   } else {
-    test_data <- data[date >= test_start & date <= test_end]
+    test_idx <- which(data$date >= test_start & data$date <= test_end)
   }
 
-  message(sprintf("  Train: %d obs, Test: %d obs", nrow(train_data), nrow(test_data)))
+  message(sprintf("  Train: %d obs, Test: %d obs", length(train_idx), length(test_idx)))
+
+  # Extract only needed columns once (minimal copy)
+  keep_cols <- c("symbol", "date", target_col, feature_cols)
+  train_data <- data[train_idx, keep_cols, with = FALSE]
+  test_data <- data[test_idx, keep_cols, with = FALSE]
 
   # Train - DISPATCH by model_type
   result <- if (model_type == "ranger") {
@@ -39,8 +44,8 @@ train_returns_quantiles <- function(data, target_col, feature_cols, tau,
       target_col = target_col,
       feature_cols = feature_cols,
       tau = tau,
-      num_trees = 500,
-      min_node_size = 10,
+      num_trees = 100,  # Minimum for OOB quantile regression
+      min_node_size = 200,  # Larger nodes = less RAM
       seed = seed
     )
   } else if (model_type == "linear") {
@@ -59,7 +64,8 @@ train_returns_quantiles <- function(data, target_col, feature_cols, tau,
   # Add metadata
   result$test_predictions[, symbol := test_data$symbol]
   result$test_predictions[, actual := test_data[[target_col]]]
-  result$train_data <- train_data
+  # Don't store train_data to save RAM (but keep test_data for diagnostics)
+  result$train_data <- NULL
   result$test_data <- test_data
 
   # Model-specific metrics
@@ -95,16 +101,21 @@ train_volatility_quantiles <- function(data, target_col, feature_cols, tau,
 
   message(sprintf("Training Volatility model: %s", target_col))
 
-  # Split
-  train_data <- data[date <= train_end]
+  # Get indices (no copy!)
+  train_idx <- which(data$date <= train_end)
 
   if (is.null(test_end)) {
-    test_data <- data[date >= test_start]
+    test_idx <- which(data$date >= test_start)
   } else {
-    test_data <- data[date >= test_start & date <= test_end]
+    test_idx <- which(data$date >= test_start & data$date <= test_end)
   }
 
-  message(sprintf("  Train: %d obs, Test: %d obs", nrow(train_data), nrow(test_data)))
+  message(sprintf("  Train: %d obs, Test: %d obs", length(train_idx), length(test_idx)))
+
+  # Extract only needed columns once (minimal copy)
+  keep_cols <- c("symbol", "date", target_col, feature_cols)
+  train_data <- data[train_idx, keep_cols, with = FALSE]
+  test_data <- data[test_idx, keep_cols, with = FALSE]
 
   # Train - DISPATCH by model_type
   result <- if (model_type == "ranger") {
@@ -114,8 +125,8 @@ train_volatility_quantiles <- function(data, target_col, feature_cols, tau,
       target_col = target_col,
       feature_cols = feature_cols,
       tau = tau,
-      num_trees = 500,
-      min_node_size = 10,
+      num_trees = 100,  # Minimum for OOB quantile regression
+      min_node_size = 200,  # Larger nodes = less RAM
       seed = seed
     )
   } else if (model_type == "linear") {
@@ -134,7 +145,8 @@ train_volatility_quantiles <- function(data, target_col, feature_cols, tau,
   # Add metadata
   result$test_predictions[, symbol := test_data$symbol]
   result$test_predictions[, actual := test_data[[target_col]]]
-  result$train_data <- train_data
+  # Don't store train_data to save RAM (but keep test_data for diagnostics)
+  result$train_data <- NULL
   result$test_data <- test_data
 
   # Model-specific metrics
@@ -170,16 +182,21 @@ train_correlation_quantiles <- function(pairwise_data, target_col, feature_cols,
 
   message(sprintf("Training Correlation model: %s", target_col))
 
-  # Split
-  train_data <- pairwise_data[date <= train_end]
+  # Get indices (no copy!)
+  train_idx <- which(pairwise_data$date <= train_end)
 
   if (is.null(test_end)) {
-    test_data <- pairwise_data[date >= test_start]
+    test_idx <- which(pairwise_data$date >= test_start)
   } else {
-    test_data <- pairwise_data[date >= test_start & date <= test_end]
+    test_idx <- which(pairwise_data$date >= test_start & pairwise_data$date <= test_end)
   }
 
-  message(sprintf("  Train: %d obs, Test: %d obs", nrow(train_data), nrow(test_data)))
+  message(sprintf("  Train: %d obs, Test: %d obs", length(train_idx), length(test_idx)))
+
+  # Extract only needed columns once (minimal copy)
+  keep_cols <- c("stock_a", "stock_b", "date", target_col, feature_cols)
+  train_data <- pairwise_data[train_idx, keep_cols, with = FALSE]
+  test_data <- pairwise_data[test_idx, keep_cols, with = FALSE]
 
   # Train - DISPATCH by model_type
   result <- if (model_type == "ranger") {
@@ -189,8 +206,8 @@ train_correlation_quantiles <- function(pairwise_data, target_col, feature_cols,
       target_col = target_col,
       feature_cols = feature_cols,
       tau = tau,
-      num_trees = 500,
-      min_node_size = 10,
+      num_trees = 100,  # Minimum for OOB quantile regression
+      min_node_size = 200,  # Larger nodes = less RAM
       seed = seed
     )
   } else if (model_type == "linear") {
@@ -211,8 +228,10 @@ train_correlation_quantiles <- function(pairwise_data, target_col, feature_cols,
   result$test_predictions[, stock_b := test_data$stock_b]
   result$test_predictions[, pair := paste0(stock_a, "-", stock_b)]
   result$test_predictions[, actual := test_data[[target_col]]]
-  result$train_data <- train_data
-  result$test_data <- test_data
+
+  # Don't store full train/test data to save RAM
+  result$train_data <- NULL
+  result$test_data <- NULL
 
   # Model-specific metrics
   if (model_type == "ranger") {
