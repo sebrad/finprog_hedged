@@ -183,7 +183,7 @@ message("")
 message("[6/7] Computing summary statistics...")
 
 summary_stats <- summarize_scenarios(
-  scenarios = scenarios,
+  scenarios = stock_scenarios,  # Only portfolio stocks (not DAX)
   weights = portfolio$weights
 )
 
