@@ -212,3 +212,125 @@ calc_forward_correlation <- function(dt, horizon = 21, min_obs = 10, return_col 
 
   dt
 }
+
+
+#' Calculate historical correlation features
+#'
+#' Adds lagged/historical correlation features for each stock pair.
+#' These features capture correlation persistence and dynamics.
+#'
+#' @param dt data.table with pairwise data (from create_pairwise_data())
+#' @param windows Integer vector of lookback windows in days (default: c(21, 63, 126))
+#' @param min_obs Minimum observations required for correlation (default: 10)
+#' @param return_col Return column to use ("hedged_ret" or "log_ret", default: "hedged_ret")
+#' @param add_momentum Add correlation change features? (default: TRUE)
+#' @param add_volatility Add correlation volatility features? (default: TRUE)
+#'
+#' @return data.table with added historical correlation features:
+#'   - hist_corr_{w}: Historical correlation over past w days
+#'   - corr_change_{w}: Change in correlation over past w days (if add_momentum=TRUE)
+#'   - corr_vol_{w}: Volatility of correlation over past w days (if add_volatility=TRUE)
+#' @export
+calc_historical_correlation_features <- function(dt, windows = c(21, 63, 126),
+                                                   min_obs = 10,
+                                                   return_col = "hedged_ret",
+                                                   add_momentum = TRUE,
+                                                   add_volatility = TRUE) {
+
+  dt <- data.table::copy(dt)
+  data.table::setkeyv(dt, c("stock_a", "stock_b", "date"))
+
+  ret_col_a <- paste0(return_col, "_a")
+  ret_col_b <- paste0(return_col, "_b")
+
+  # Check if columns exist
+  if (!ret_col_a %in% names(dt) || !ret_col_b %in% names(dt)) {
+    stop(sprintf("Columns %s and %s not found in data", ret_col_a, ret_col_b))
+  }
+
+  # Count pairs
+  n_pairs_total <- nrow(unique(dt[, .(stock_a, stock_b)]))
+
+  message(sprintf("Computing historical correlation features (windows = %s, using %s)...",
+                  paste(windows, collapse = ", "), return_col))
+  message(sprintf("Processing %d stock pairs...", n_pairs_total))
+
+  start_time <- Sys.time()
+
+  # Calculate features for each window
+  for (w in windows) {
+    message(sprintf("  Window %d days...", w))
+
+    hist_corr_name <- paste0("hist_corr_", w)
+
+    # Calculate rolling correlation
+    dt[, (hist_corr_name) := {
+
+      # For each date, calculate correlation of PAST w days
+      sapply(seq_len(.N), function(i) {
+        if (i < w) {
+          return(NA_real_)
+        }
+
+        # Get PAST 'w' returns for both stocks (ending at current date)
+        idx_start <- i - w + 1
+        idx_end <- i
+
+        a <- get(ret_col_a)[idx_start:idx_end]
+        b <- get(ret_col_b)[idx_start:idx_end]
+
+        # Remove NAs
+        valid <- !is.na(a) & !is.na(b)
+
+        if (sum(valid) < min_obs) {
+          return(NA_real_)
+        }
+
+        cor(a[valid], b[valid])
+      })
+
+    }, by = .(stock_a, stock_b)]
+
+    # Correlation change (momentum)
+    if (add_momentum && w > 21) {
+      corr_change_name <- paste0("corr_change_", w)
+      dt[, (corr_change_name) := {
+        c(rep(NA_real_, w), diff(get(hist_corr_name), lag = w))
+      }, by = .(stock_a, stock_b)]
+    }
+
+    # Correlation volatility
+    if (add_volatility && w >= 63) {
+      corr_vol_name <- paste0("corr_vol_", w)
+      dt[, (corr_vol_name) := data.table::frollapply(
+        get(hist_corr_name),
+        n = w,
+        FUN = function(x) {
+          if (sum(!is.na(x)) < min_obs) return(NA_real_)
+          sd(x, na.rm = TRUE)
+        },
+        align = "right",
+        fill = NA
+      ), by = .(stock_a, stock_b)]
+    }
+  }
+
+  total_time <- as.numeric(difftime(Sys.time(), start_time, units = "secs"))
+
+  # Count non-NA values for first window
+  first_window <- windows[1]
+  first_col <- paste0("hist_corr_", first_window)
+  n_non_na <- sum(!is.na(dt[[first_col]]))
+  pct_valid <- n_non_na / nrow(dt) * 100
+
+  message(sprintf("  Historical correlation features computed: %.1f%% valid in %.1f seconds",
+                  pct_valid, total_time))
+
+  # Report feature counts
+  new_features <- grep("^hist_corr_|^corr_change_|^corr_vol_", names(dt), value = TRUE)
+  message(sprintf("  Added %d features: %s",
+                  length(new_features),
+                  paste(new_features, collapse = ", ")))
+
+  dt
+}

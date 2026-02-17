@@ -1,0 +1,24 @@
+=================================================================
+Step 7e: Single Simulation Run
+=================================================================
+
+Configuration:
+  Initial Capital:        $5000
+  Call Strike:            100% (0% OTM)
+  Call Maturity:          6 months
+  Put Strike:             95% (5% OTM)
+  Put Maturity:           6 months
+
+[1/6] Loading inputs...
+  Portfolio: 5 stocks
+  Scenarios: 10000
+
+[2/6] Selecting options from pricing grid...
+Selected Call Options:
+  SRT3.DE: K=100.0000, Price=$6.418072, Breakeven=6.42%
+  DTE.DE: K=100.0000, Price=$5.417007, Breakeven=5.42%
+  BMW.DE: K=100.0000, Price=$5.300299, Breakeven=5.30%
+  CON.DE: K=100.0000, Price=$6.063700, Breakeven=6.06%
+  RHM.DE: K=100.0000, Price=$7.538699, Breakeven=7.54%
+Error: Could not find DAX put with specified parameters
+Execution halted

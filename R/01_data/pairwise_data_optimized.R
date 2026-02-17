@@ -93,11 +93,12 @@ create_pairwise_data_chunked <- function(dt,
                     chunk_dates[1], chunk_dates[length(chunk_dates)]))
 
     # Create date × pairs for this chunk only
-    date_pairs_chunk <- data.table::CJ(
-      date = chunk_dates,
-      stock_a = pairs$stock_a,
-      stock_b = pairs$stock_b
-    )
+    # CRITICAL FIX: Expand pairs for each date (NOT Cartesian product of columns!)
+    # OLD BUG: CJ(date, stock_a, stock_b) created date × stock_a × stock_b = N³ explosion
+    # CORRECT: Replicate pairs table for each date = date × pairs = N² as expected
+    date_pairs_chunk <- pairs[rep(1:.N, length(chunk_dates))]
+    date_pairs_chunk[, date := rep(chunk_dates, each = n_pairs)]
+
     data.table::setkey(date_pairs_chunk, date, stock_a)
 
     # Merge with stock A (filter dt_a to chunk dates)
@@ -140,6 +141,16 @@ create_pairwise_data_chunked <- function(dt,
   pairwise_dt <- data.table::rbindlist(result_chunks)
   rm(result_chunks)  # Free memory
   gc(verbose = FALSE)
+
+  # CRITICAL FIX: Remove diagonal pairs (correlation with self = 1, no need to model)
+  if (!include_self) {
+    n_before <- nrow(pairwise_dt)
+    pairwise_dt <- pairwise_dt[stock_a != stock_b]
+    n_removed <- n_before - nrow(pairwise_dt)
+    if (n_removed > 0) {
+      message(sprintf("  Removed %d diagonal pairs (stock_a == stock_b)", n_removed))
+    }
+  }
 
   # Set key for efficient filtering
   data.table::setkeyv(pairwise_dt, c("stock_a", "stock_b", "date"))

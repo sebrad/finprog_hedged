@@ -1,0 +1,102 @@
+=================================================================
+Step 7a: Stock Selection (Alpha Mining)
+=================================================================
+
+Selection Criteria:
+  Min P(win):         0.55
+  Top-k by IR:        10
+  Final subset size:  5
+
+[1/5] Loading predictions from step6...
+  Loaded: 31 stocks, 62 test observations
+  Stocks: ADS.DE, ALV.DE, BAS.DE, BAYN.DE, BEI.DE, BMW.DE, CON.DE, DB1.DE, DBK.DE, DHL.DE, DTE.DE, EOAN.DE, FME.DE, FRE.DE, HEI.DE, HEN3.DE, HNR1.DE, IFX.DE, LHA.DE, MBG.DE, MRK.DE, MTX.DE, MUV2.DE, PUM.DE, QIA.DE, RHM.DE, RWE.DE, SAP.DE, SIE.DE, SRT3.DE, VOW3.DE
+
+[2/5] Calculating performance metrics...
+  P(win) calculated for 31 stocks
+  Range: 0.455 to 0.805
+  Information Ratio calculated for 31 stocks
+  Range: -0.173 to 0.777
+
+[3/5] Applying two-stage filter...
+Selecting stocks: min P(win) = 0.55, top-k = 10
+  Total stocks: 31
+  Stage 1 (P_win >= 0.55): 26 stocks
+  Stage 2 (Top-10 by IR): 10 stocks selected
+  Selected 10 stocks:
+     symbol     p_win information_ratio expected_return volatility
+     <char>     <num>             <num>           <num>      <num>
+ 1: SRT3.DE 0.8048880         0.7774276      0.04641150 0.05969881
+ 2:  RHM.DE 0.7597971         0.7392903      0.04957974 0.06706396
+ 3:  HEI.DE 0.7563464         0.6981728      0.04319598 0.06187004
+ 4:  ADS.DE 0.7381690         0.6336723      0.03285231 0.05184432
+ 5:  BMW.DE 0.6724015         0.5742820      0.02515576 0.04380384
+ 6:  DTE.DE 0.7325239         0.5703996      0.02853952 0.05003425
+ 7: HNR1.DE 0.7028801         0.5543593      0.03781023 0.06820528
+ 8:  DHL.DE 0.7586989         0.5502586      0.02708487 0.04922208
+ 9:  CON.DE 0.6378441         0.4719621      0.02616643 0.05544181
+10:  MRK.DE 0.6982907         0.4675656      0.02766753 0.05917359
+
+[4/5] Calculating average correlation matrix...
+Average correlation matrix computed: 31 × 31
+  Correlation matrix: 10 × 10
+  Avg pairwise correlation: 0.013
+
+[5/5] Selecting low-correlation subset...
+Selecting 5 stocks with lowest average correlation...
+  Added: RHM.DE (avg corr to selected: 0.001)
+  Added: DTE.DE (avg corr to selected: 0.012)
+  Added: BMW.DE (avg corr to selected: 0.017)
+  Added: CON.DE (avg corr to selected: 0.018)
+  Selected 5 stocks with avg correlation: 0.015
+
+Final Selection:
+    symbol     p_win information_ratio avg_correlation rank_p_win rank_ir
+    <char>     <num>             <num>           <num>      <int>   <int>
+1: SRT3.DE 0.8048880         0.7774276     0.008110682          1       1
+2:  DTE.DE 0.7325239         0.5703996     0.010279660          6       6
+3:  BMW.DE 0.6724015         0.5742820     0.013463619          9       5
+4:  CON.DE 0.6378441         0.4719621     0.017754973         10       9
+5:  RHM.DE 0.7597971         0.7392903     0.024293025          2       2
+   rank_diversification
+                  <int>
+1:                    1
+2:                    2
+3:                    3
+4:                    4
+5:                    5
+
+Creating visualizations...
+  Saved: output/stock_selection/p_win_vs_ir.png
+  Saved: output/stock_selection/correlation_heatmap.png
+  Saved: output/stock_selection/selected_stocks_summary.csv
+
+Saving results...
+  Saved: output/stock_selection/selected_stocks.rds
+  Saved: output/stock_selection/correlation_matrix.rds
+  Saved: output/stock_selection/metadata.rds
+
+=================================================================
+STEP 7a COMPLETE: Stock Selection
+=================================================================
+
+Total Stocks Analyzed:     31
+Passed P(win) > 0.55:       10
+Final Selection:           5 stocks
+
+Selected Stocks:
+  1. SRT3.DE - P(win): 0.805, IR: 0.777, Avg Corr: 0.008
+  2. DTE.DE - P(win): 0.733, IR: 0.570, Avg Corr: 0.010
+  3. BMW.DE - P(win): 0.672, IR: 0.574, Avg Corr: 0.013
+  4. CON.DE - P(win): 0.638, IR: 0.472, Avg Corr: 0.018
+  5. RHM.DE - P(win): 0.760, IR: 0.739, Avg Corr: 0.024
+
+Performance Metrics:
+  Avg P(Win):            0.721
+  Avg Information Ratio: 0.627
+  Avg Pairwise Corr:     0.009
+
+Next Steps:
+  → Step 7b: Portfolio Setup (Beta Hedging)
+  → Step 7c: MC Sampling (Return Simulation)
+  → Step 7d: Options Pricing
+=================================================================

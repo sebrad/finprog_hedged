@@ -193,3 +193,69 @@ summarize_option_grid <- function(price_grid, S0, type = "call") {
 
   price_grid[]
 }
+
+
+#' Calculate Option Payoff at Expiration
+#'
+#' @param S_final Final underlying price (vector)
+#' @param K Strike price
+#' @param premium Option premium paid
+#' @param type "call" or "put"
+#' @param n_contracts Number of contracts (default: 1)
+#'
+#' @return Net payoff (profit/loss) per contract
+#' @export
+calc_option_payoff <- function(S_final, K, premium, type = "call", n_contracts = 1) {
+
+  # Intrinsic value at expiration
+  if (type == "call") {
+    intrinsic <- pmax(S_final - K, 0)
+  } else if (type == "put") {
+    intrinsic <- pmax(K - S_final, 0)
+  } else {
+    stop("type must be 'call' or 'put'")
+  }
+
+  # Net payoff = intrinsic value - premium paid
+  payoff <- (intrinsic - premium) * n_contracts
+
+  return(payoff)
+}
+
+
+#' Calculate Multi-Option Portfolio Payoff
+#'
+#' @param scenario_prices Named vector or matrix of final prices per asset
+#' @param options_list List of option specifications (each with: asset, K, premium, type, n_contracts)
+#'
+#' @return Total portfolio payoff
+#' @export
+calc_portfolio_payoff <- function(scenario_prices, options_list) {
+
+  total_payoff <- 0
+  total_cost <- 0
+
+  for (opt in options_list) {
+    # Get final price for this asset
+    S_final <- scenario_prices[[opt$asset]]
+
+    # Calculate payoff
+    payoff <- calc_option_payoff(
+      S_final = S_final,
+      K = opt$K,
+      premium = opt$premium,
+      type = opt$type,
+      n_contracts = opt$n_contracts
+    )
+
+    total_payoff <- total_payoff + payoff
+    total_cost <- total_cost + opt$premium * opt$n_contracts
+  }
+
+  list(
+    total_payoff = total_payoff,
+    total_cost = total_cost,
+    net_pnl = total_payoff,
+    return_pct = (total_payoff / total_cost) * 100
+  )
+}

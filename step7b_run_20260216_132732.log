@@ -1,0 +1,115 @@
+=================================================================
+Step 7b: Portfolio Setup & Beta Hedging
+=================================================================
+
+Portfolio Configuration:
+  Portfolio Value:  $100000
+  Hedge Ratio:      100%
+  Weights:          Equal (1/N)
+
+[1/3] Loading inputs from previous steps...
+  Selected stocks: 5
+  Symbols: SRT3.DE, DTE.DE, BMW.DE, CON.DE, RHM.DE
+  Non-hedged return predictions: 64 obs
+  Non-hedged correlation predictions: 1984 pairs
+  Calculating Beta for selected stocks...
+Registered S3 method overwritten by 'quantmod':
+  method            from
+  as.zoo.data.frame zoo 
+  Downloaded 5 stocks + DAX, 3024 total observations
+
+[2/3] Verifying data consistency...
+  ✓ All 5 selected stocks found in predictions
+  ✓ All 5 selected stocks found in stock data
+
+[3/3] Setting up portfolio...
+=================================================================
+Setting up portfolio for Monte Carlo simulation...
+=================================================================
+
+Selected stocks: SRT3.DE, DTE.DE, BMW.DE, CON.DE, RHM.DE
+
+[1/4] Calculating portfolio beta...
+Calculating portfolio beta for 5 stocks...
+  Using equal weights (1/N)
+  Using 503 complete observations for beta estimation
+  Portfolio beta (direct regression): 0.9078
+
+[2/4] Calculating hedge parameters...
+Calculating hedge for portfolio value = $100000, beta = 0.9078
+  Hedge ratio: 100.00%
+  Hedge notional: $90780
+  Effective beta after hedge: 0.0000
+
+[3/4] Extracting return predictions for selected stocks...
+  Found predictions for 5 stocks, 10 observations
+
+[4/4] Extracting correlation matrix...
+  Correlation matrix: 5 × 5
+  Average pairwise correlation: 0.009
+
+Portfolio setup complete!
+
+
+=================================================================
+Portfolio Setup Summary
+=================================================================
+
+Portfolio Setup for Monte Carlo Simulation
+===========================================
+
+Stocks: 5
+  SRT3.DE, DTE.DE, BMW.DE, CON.DE, RHM.DE
+
+Weights:
+  SRT3.DE: 0.2000
+  DTE.DE: 0.2000
+  BMW.DE: 0.2000
+  CON.DE: 0.2000
+  RHM.DE: 0.2000
+
+Portfolio Metrics:
+  Portfolio Value:  $100000
+  Portfolio Beta:   0.9078 (direct regression, 503 obs)
+  Hedge Ratio:      100.00%
+  Hedge Notional:   $90780
+  Effective Beta:   0.0000
+
+Correlation Structure:
+  Avg Correlation:  0.009
+
+Monte Carlo Inputs:
+  Return predictions: 10 obs × 69 quantiles
+  Correlation matrix: 5 × 5
+
+Created: 2026-02-16 13:27:37.383581
+
+Saving results...
+  Saved: output/portfolio_setup/portfolio_setup.rds
+  Saved: output/portfolio_setup/portfolio_summary.csv
+  Saved: output/portfolio_setup/metadata.rds
+
+=================================================================
+STEP 7b COMPLETE: Portfolio Setup & Beta Hedging
+=================================================================
+
+Portfolio Composition:
+  SRT3.DE: 20.00%
+  DTE.DE: 20.00%
+  BMW.DE: 20.00%
+  CON.DE: 20.00%
+  RHM.DE: 20.00%
+
+Hedging Strategy:
+  Portfolio Value:   $100000
+  Portfolio Beta:    0.9078
+  Hedge Ratio:       100%
+  Hedge Notional:    $90780
+  Effective Beta:    0.0000 (target: ~0.0 for beta-neutral)
+
+Next Steps:
+  → Step 7c: Monte Carlo Sampling (Gaussian Copula)
+  → Step 7d: Options Pricing (Black-Scholes)
+  → Step 7e: Single Simulation Run
+  → Step 7f: Parameter Optimization
+=================================================================

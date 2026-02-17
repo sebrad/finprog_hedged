@@ -2,18 +2,15 @@
 #
 # Step 7d: Options Pricing (Black-Scholes)
 #
-# Prices call options across different strikes and maturities:
-# 1. Load MC scenarios from Step 7c
-# 2. Estimate portfolio volatility from scenarios
-# 3. Generate option price grid (multiple K, t combinations)
-# 4. Apply 7% market markup
-# 5. Calculate breakeven returns
-#
-# Output: option_prices.rds for simulation (Step 7e)
+# Prices call options for stocks and put option for DAX
+# Strategy:
+# - k Call Options (one per stock, equal $ amount)
+# - 1 DAX Put Option (index hedge via beta)
+# - Black-Scholes + 7% Markup
+# - Grid search over K (strike %) and t (maturity: 1-12 months)
 
 library(data.table)
 
-# Source functions
 source("R/00_utils/constants.R")
 source("R/00_utils/helpers.R")
 source("R/06_portfolio/options_pricing.R")
@@ -27,156 +24,199 @@ message("")
 # CONFIG
 # ==============================================================================
 
+# Capital
+INITIAL_CAPITAL <- 5000  # $5k starting capital
+
 # Risk-free rate (annualized)
-# TODO: Fetch from financial_monitor project or use constant
-RISK_FREE_RATE <- 0.03  # 3% annualized
+RISK_FREE_RATE <- 0.02  # 2% (can be updated from financial_monitor)
 
-# Option parameters
-OPTION_TYPE <- "call"  # Focus on call options
-MARKUP <- 1.07         # 7% above theoretical price
+# Options markup
+MARKUP <- 1.07  # 7% above Black-Scholes theoretical price
 
-# Strike prices (as % of current portfolio value)
-STRIKE_PCTS <- c(0.90, 0.95, 1.00, 1.05, 1.10)
+# Grid search parameters (extended range for optimization)
+STRIKE_PCTS_CALL <- seq(0.5, 1.5, by = 0.1)    # 50% - 150% (11 values)
+STRIKE_PCTS_PUT <- seq(0.5, 1.5, by = 0.1)     # 50% - 150% (11 values)
+MATURITIES_MONTHS <- c(1, 3, 6, 9, 12)         # Months to expiration
 
-# Maturities (in days)
-MATURITIES_DAYS <- c(21, 30, 60)
-
-message(sprintf("Options Configuration:"))
-message(sprintf("  Option Type:         %s", OPTION_TYPE))
-message(sprintf("  Risk-Free Rate:      %.2f%% (annualized)", RISK_FREE_RATE * 100))
-message(sprintf("  Market Markup:       %.0f%% above Black-Scholes", (MARKUP - 1) * 100))
-message(sprintf("  Strike Prices:       %s (as %% of S0)",
-                paste(sprintf("%.0f%%", STRIKE_PCTS * 100), collapse = ", ")))
-message(sprintf("  Maturities:          %s days",
-                paste(MATURITIES_DAYS, collapse = ", ")))
+message("Configuration:")
+message(sprintf("  Initial Capital:  $%.0f", INITIAL_CAPITAL))
+message(sprintf("  Risk-free Rate:   %.2f%%", RISK_FREE_RATE * 100))
+message(sprintf("  Options Markup:   %.0f%%", (MARKUP - 1) * 100))
+message(sprintf("  Call Strikes:     %s", paste(STRIKE_PCTS_CALL, collapse = ", ")))
+message(sprintf("  Put Strikes:      %s", paste(STRIKE_PCTS_PUT, collapse = ", ")))
+message(sprintf("  Maturities:       %s months", paste(MATURITIES_MONTHS, collapse = ", ")))
 message("")
 
 # ==============================================================================
-# LOAD INPUTS FROM STEP 7c
+# LOAD INPUTS
 # ==============================================================================
 
-message("[1/4] Loading MC scenarios from Step 7c...")
+message("[1/5] Loading inputs from previous steps...")
 
-portfolio_returns <- readRDS("output/mc_scenarios/portfolio_returns.rds")
-summary_stats <- readRDS("output/mc_scenarios/summary_stats.rds")
-metadata <- readRDS("output/mc_scenarios/metadata.rds")
+# Portfolio setup
+portfolio <- readRDS("output/portfolio_setup/portfolio_setup.rds")
+symbols <- portfolio$symbols
+n_stocks <- portfolio$n_stocks
 
-message(sprintf("  Scenarios: %d", nrow(portfolio_returns)))
-message(sprintf("  Portfolio mean return: %.2f%%", summary_stats$portfolio_stats$mean * 100))
-message(sprintf("  Portfolio volatility: %.2f%% (21-day)", summary_stats$portfolio_stats$sd * 100))
+message(sprintf("  Portfolio: %d stocks", n_stocks))
+message(sprintf("  Symbols: %s", paste(symbols, collapse = ", ")))
+
+# MC scenarios (for current prices and volatility estimation)
+stock_scenarios <- readRDS("output/mc_scenarios/stock_scenarios.rds")
+dax_scenarios_dt <- readRDS("output/mc_scenarios/dax_scenarios.rds")
+
+message(sprintf("  Scenarios: %d", nrow(stock_scenarios)))
 message("")
 
 # ==============================================================================
-# CALCULATE PORTFOLIO VOLATILITY (Annualized)
+# ESTIMATE CURRENT PRICES & VOLATILITY
 # ==============================================================================
 
-message("[2/4] Estimating volatility...")
+message("[2/5] Estimating current prices and volatilities...")
 
-# Current 21-day volatility from MC scenarios
-vol_21day <- summary_stats$portfolio_stats$sd
+# For pricing, we need current stock prices and volatilities
+# Use S0 = 100 for all stocks (absolute pricing, normalized)
+# Use SD of scenarios as volatility estimate (21-day horizon)
 
-# Annualize: σ_annual = σ_21day × sqrt(365/21)
-vol_annual <- vol_21day * sqrt(365 / 21)
+current_prices <- rep(100, n_stocks)  # S0 = $100 for all stocks
+names(current_prices) <- symbols
+volatilities_21d <- apply(stock_scenarios, 2, sd)
 
-message(sprintf("  21-day volatility:   %.2f%%", vol_21day * 100))
-message(sprintf("  Annualized volatility: %.2f%%", vol_annual * 100))
+# Annualize volatility (21 trading days → 252 trading days)
+volatilities_annual <- volatilities_21d * sqrt(252 / 21)
+
+# DAX
+dax_current <- median(dax_scenarios_dt$dax_return)  # Median return
+dax_vol_21d <- sd(dax_scenarios_dt$dax_return)
+dax_vol_annual <- dax_vol_21d * sqrt(252 / 21)
+
+# Assume DAX "price" = 1 (we'll use returns)
+# For put option, we price protection on portfolio beta exposure
+dax_notional <- portfolio$portfolio_beta * INITIAL_CAPITAL
+
+message("Stock Estimates:")
+for (i in seq_along(symbols)) {
+  message(sprintf("  %s: Price (median) = %.4f, Vol (annual) = %.2f%%",
+                  symbols[i], current_prices[i], volatilities_annual[i] * 100))
+}
+message(sprintf("\nDAX: Vol (annual) = %.2f%%", dax_vol_annual * 100))
+message(sprintf("DAX Notional (Beta × Capital): $%.0f", dax_notional))
 message("")
 
 # ==============================================================================
-# GENERATE OPTION PRICE GRID
+# PRICE CALL OPTIONS (STOCKS)
 # ==============================================================================
 
-message("[3/4] Pricing options across strikes and maturities...")
+message("[3/5] Pricing call options for stocks...")
 
-# Current portfolio value (from metadata or use default)
-# Assume portfolio starts at configured value
-S0 <- 100000  # $100k portfolio
+call_grids <- list()
 
-message(sprintf("  Current portfolio value (S0): $%.0f", S0))
+for (i in seq_along(symbols)) {
 
-# Generate price grid
-option_prices <- generate_option_price_grid(
-  S0 = S0,
+  sym <- symbols[i]
+  S0 <- current_prices[i]
+  sigma <- volatilities_annual[i]
+
+  message(sprintf("  Pricing %s calls...", sym))
+
+  # Generate price grid
+  grid <- generate_option_price_grid(
+    S0 = S0,
+    r = RISK_FREE_RATE,
+    sigma = sigma,
+    strike_pcts = STRIKE_PCTS_CALL,
+    maturities_days = MATURITIES_MONTHS * 30,  # Approx days
+    type = "call",
+    markup = MARKUP
+  )
+
+  # Add breakeven analysis
+  grid <- summarize_option_grid(grid, S0 = S0, type = "call")
+
+  # Add symbol
+  grid[, symbol := sym]
+
+  call_grids[[sym]] <- grid
+}
+
+# Combine all call grids
+call_options_all <- rbindlist(call_grids)
+
+message(sprintf("  Generated %d call option configurations", nrow(call_options_all)))
+message("")
+
+# ==============================================================================
+# PRICE PUT OPTION (DAX)
+# ==============================================================================
+
+message("[4/5] Pricing DAX put option...")
+
+# For DAX put, we price based on protecting the beta exposure
+# S0 = 100 (consistent with stocks)
+
+dax_put_grid <- generate_option_price_grid(
+  S0 = 100,  # S0 = $100 (consistent with stocks)
   r = RISK_FREE_RATE,
-  sigma = vol_annual,
-  strike_pcts = STRIKE_PCTS,
-  maturities_days = MATURITIES_DAYS,
-  type = OPTION_TYPE,
+  sigma = dax_vol_annual,
+  strike_pcts = STRIKE_PCTS_PUT,
+  maturities_days = MATURITIES_MONTHS * 30,
+  type = "put",
   markup = MARKUP
 )
 
-# Add breakeven analysis
-option_prices <- summarize_option_grid(
-  price_grid = option_prices,
-  S0 = S0,
-  type = OPTION_TYPE
-)
+# Add breakeven
+dax_put_grid <- summarize_option_grid(dax_put_grid, S0 = 100, type = "put")
 
-message(sprintf("  Generated %d option contracts", nrow(option_prices)))
-message("")
+# Scale prices by notional (beta exposure)
+# Price is per-unit ($100 notional), scale to actual portfolio beta exposure
+dax_put_grid[, market_price_scaled := market_price * (dax_notional / 100)]
+dax_put_grid[, theoretical_price_scaled := theoretical_price * (dax_notional / 100)]
 
-message("Option Price Summary:")
-print(option_prices[, .(strike_pct, K, maturity_days, moneyness,
-                        market_price, cost_pct_S0, breakeven_return_pct)])
-message("")
-
-# ==============================================================================
-# SUMMARY STATISTICS
-# ==============================================================================
-
-message("[4/4] Computing summary statistics...")
-
-# Find cheapest and most expensive options
-cheapest <- option_prices[which.min(market_price)]
-most_expensive <- option_prices[which.max(market_price)]
-
-message("Cheapest Option:")
-message(sprintf("  Strike: %.0f%% (K = $%.0f), Maturity: %d days",
-                cheapest$strike_pct * 100, cheapest$K, cheapest$maturity_days))
-message(sprintf("  Price: $%.2f (%.2f%% of portfolio)",
-                cheapest$market_price, cheapest$cost_pct_S0))
-message(sprintf("  Breakeven: %.2f%% return needed", cheapest$breakeven_return_pct))
-message("")
-
-message("Most Expensive Option:")
-message(sprintf("  Strike: %.0f%% (K = $%.0f), Maturity: %d days",
-                most_expensive$strike_pct * 100, most_expensive$K, most_expensive$maturity_days))
-message(sprintf("  Price: $%.2f (%.2f%% of portfolio)",
-                most_expensive$market_price, most_expensive$cost_pct_S0))
-message(sprintf("  Breakeven: %.2f%% return needed", most_expensive$breakeven_return_pct))
+message(sprintf("  Generated %d DAX put configurations", nrow(dax_put_grid)))
 message("")
 
 # ==============================================================================
 # SAVE RESULTS
 # ==============================================================================
 
-message("Saving results...")
+message("[5/5] Saving results...")
 
-output_dir <- "output/option_prices"
+output_dir <- "output/options_pricing"
 ensure_dir(output_dir)
 
-# Save option prices
-saveRDS(option_prices, file.path(output_dir, "option_prices.rds"))
-fwrite(option_prices, file.path(output_dir, "option_prices.csv"))
+# Save grids
+saveRDS(call_options_all, file.path(output_dir, "call_options_grid.rds"))
+fwrite(call_options_all, file.path(output_dir, "call_options_grid.csv"))
 
-# Save pricing parameters
-pricing_params <- list(
-  S0 = S0,
-  r = RISK_FREE_RATE,
-  sigma_21day = vol_21day,
-  sigma_annual = vol_annual,
-  option_type = OPTION_TYPE,
+saveRDS(dax_put_grid, file.path(output_dir, "dax_put_grid.rds"))
+fwrite(dax_put_grid, file.path(output_dir, "dax_put_grid.csv"))
+
+# Save metadata
+metadata <- list(
+  initial_capital = INITIAL_CAPITAL,
+  risk_free_rate = RISK_FREE_RATE,
   markup = MARKUP,
-  strike_pcts = STRIKE_PCTS,
-  maturities_days = MATURITIES_DAYS,
-  n_options = nrow(option_prices),
+  n_stocks = n_stocks,
+  symbols = symbols,
+  current_prices = current_prices,
+  volatilities_annual = volatilities_annual,
+  dax_vol_annual = dax_vol_annual,
+  dax_notional = dax_notional,
+  portfolio_beta = portfolio$portfolio_beta,
+  n_call_configs = nrow(call_options_all),
+  n_put_configs = nrow(dax_put_grid),
+  strike_pcts_call = STRIKE_PCTS_CALL,
+  strike_pcts_put = STRIKE_PCTS_PUT,
+  maturities_months = MATURITIES_MONTHS,
   created = Sys.time()
 )
-saveRDS(pricing_params, file.path(output_dir, "pricing_params.rds"))
+saveRDS(metadata, file.path(output_dir, "metadata.rds"))
 
-message(sprintf("  Saved: %s/option_prices.rds", output_dir))
-message(sprintf("  Saved: %s/option_prices.csv", output_dir))
-message(sprintf("  Saved: %s/pricing_params.rds", output_dir))
+message(sprintf("  Saved: %s/call_options_grid.rds", output_dir))
+message(sprintf("  Saved: %s/call_options_grid.csv", output_dir))
+message(sprintf("  Saved: %s/dax_put_grid.rds", output_dir))
+message(sprintf("  Saved: %s/dax_put_grid.csv", output_dir))
+message(sprintf("  Saved: %s/metadata.rds", output_dir))
 message("")
 
 # ==============================================================================
@@ -188,25 +228,28 @@ message("STEP 7d COMPLETE: Options Pricing")
 message("=================================================================")
 message("")
 
-message(sprintf("Portfolio Value:         $%.0f", S0))
-message(sprintf("Annualized Volatility:   %.2f%%", vol_annual * 100))
-message(sprintf("Risk-Free Rate:          %.2f%%", RISK_FREE_RATE * 100))
+message(sprintf("Initial Capital:       $%.0f", INITIAL_CAPITAL))
+message(sprintf("Risk-free Rate:        %.2f%%", RISK_FREE_RATE * 100))
+message(sprintf("Options Markup:        %.0f%%", (MARKUP - 1) * 100))
 message("")
 
-message(sprintf("Options Priced:          %d contracts", nrow(option_prices)))
-message(sprintf("  Strikes:               %s", paste(sprintf("%.0f%%", STRIKE_PCTS * 100), collapse = ", ")))
-message(sprintf("  Maturities:            %s days", paste(MATURITIES_DAYS, collapse = ", ")))
-message(sprintf("  Market Markup:         %.0f%%", (MARKUP - 1) * 100))
+message("Call Options (Stocks):")
+message(sprintf("  Stocks:              %d", n_stocks))
+message(sprintf("  Configurations:      %d", nrow(call_options_all)))
+message(sprintf("  Price range:         $%.4f - $%.4f",
+                min(call_options_all$market_price),
+                max(call_options_all$market_price)))
 message("")
 
-message("Price Range:")
-message(sprintf("  Cheapest:              $%.2f (%.2f%% of portfolio)",
-                cheapest$market_price, cheapest$cost_pct_S0))
-message(sprintf("  Most Expensive:        $%.2f (%.2f%% of portfolio)",
-                most_expensive$market_price, most_expensive$cost_pct_S0))
+message("Put Option (DAX):")
+message(sprintf("  DAX Notional:        $%.0f", dax_notional))
+message(sprintf("  Configurations:      %d", nrow(dax_put_grid)))
+message(sprintf("  Price range:         $%.2f - $%.2f",
+                min(dax_put_grid$market_price_scaled),
+                max(dax_put_grid$market_price_scaled)))
 message("")
 
 message("Next Steps:")
-message("  → Step 7e: Single Simulation Run (Portfolio + Options)")
-message("  → Step 7f: Parameter Optimization (Grid Search over K, t)")
+message("  → Step 7e: Single Simulation Run")
+message("  → Step 7f: Parameter Optimization (K, t)")
 message("=================================================================")

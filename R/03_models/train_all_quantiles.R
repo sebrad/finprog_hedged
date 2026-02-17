@@ -198,6 +198,17 @@ train_correlation_quantiles <- function(pairwise_data, target_col, feature_cols,
   train_data <- pairwise_data[train_idx, keep_cols, with = FALSE]
   test_data <- pairwise_data[test_idx, keep_cols, with = FALSE]
 
+  # DEBUG: Check for duplicates in test_data
+  test_dup_check <- test_data[, .N, by=.(stock_a, stock_b, date)]
+  max_dups <- max(test_dup_check$N)
+  if (max_dups > 1) {
+    message(sprintf("  ⚠️ WARNING: Test data has DUPLICATES! Max: %dx", max_dups))
+    message(sprintf("     Unique (pair,date): %d, Total rows: %d",
+                    nrow(test_dup_check), nrow(test_data)))
+  } else {
+    message(sprintf("  ✓ Test data OK: No duplicates"))
+  }
+
   # Train - DISPATCH by model_type
   result <- if (model_type == "ranger") {
     train_predict_quantiles(

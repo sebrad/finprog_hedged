@@ -46,16 +46,18 @@ calc_forward_correlation_fast <- function(dt, horizon = 21, min_obs = 10, return
   # Create return matrix: dates × stocks
   # For each stock, get returns aligned by date
   return_matrix_list <- lapply(symbols, function(sym) {
-    # Find this stock in stock_a or stock_b
-    stock_data_a <- dt[stock_a == sym & stock_b == symbols[1], .(date, ret = get(ret_col_a))]
-    stock_data_b <- dt[stock_a == symbols[1] & stock_b == sym, .(date, ret = get(ret_col_b))]
+    # FIXED: Find this stock in ANY pair (not just with symbols[1])
+    # Get returns where this symbol appears as stock_a
+    stock_data_a <- dt[stock_a == sym, .(date, ret = get(ret_col_a))]
+    # Get returns where this symbol appears as stock_b
+    stock_data_b <- dt[stock_b == sym, .(date, ret = get(ret_col_b))]
 
-    # Combine (one will have data, other will be empty)
+    # Combine both (take first occurrence per date if duplicates)
     stock_data <- rbind(stock_data_a, stock_data_b)
-    stock_data <- unique(stock_data)
+    stock_data <- stock_data[, .(ret = ret[1]), by = date]  # Take first if multiple
 
     # Align with all_dates
-    stock_data <- stock_data[match(all_dates, date)]
+    stock_data <- stock_data[match(all_dates, stock_data$date)]
     stock_data$ret
   })
 

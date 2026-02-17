@@ -42,30 +42,57 @@ message("")
 # GLOBAL CONFIG
 # ==============================================================================
 
-# 20 liquid DAX stocks
+# 38 DAX stocks (verified Yahoo Finance tickers)
 STOCKS <- c(
-  # Original 10
-  "SAP.DE",   # SAP
-  "SIE.DE",   # Siemens
-  "ALV.DE",   # Allianz
-  "MBG.DE",   # Mercedes-Benz
-  "DTE.DE",   # Deutsche Telekom
-  "BMW.DE",   # BMW
-  "BAS.DE",   # BASF
-  "VNA.DE",   # Vonovia
-  "ADS.DE",   # Adidas
-  "HEN3.DE"  # Henkel
-  # Additional 10
-  # "VOW3.DE",  # Volkswagen
-  # "DBK.DE",   # Deutsche Bank
-  # "DB1.DE",   # Deutsche Börse
-  # "MUV2.DE",  # Munich Re
-  # "BEI.DE",   # Beiersdorf
-  # "FRE.DE",   # Fresenius
-  # "RWE.DE",   # RWE
-  # "HEI.DE",   # HeidelbergCement
-  # "IFX.DE",   # Infineon
-  # "CON.DE"    # Continental
+  # Original 10 (verified)
+  "SAP.DE",    # SAP
+  "SIE.DE",    # Siemens
+  "ALV.DE",    # Allianz
+  "MBG.DE",    # Mercedes-Benz
+  "DTE.DE",    # Deutsche Telekom
+  "BMW.DE",    # BMW
+  "BAS.DE",    # BASF
+  "VNA.DE",    # Vonovia
+  "ADS.DE",    # Adidas
+  "HEN3.DE",   # Henkel
+
+  # Additional 10 (verified)
+  "VOW3.DE",   # Volkswagen
+  "DBK.DE",    # Deutsche Bank
+  "DB1.DE",    # Deutsche Börse
+  "MUV2.DE",   # Munich Re
+  "BEI.DE",    # Beiersdorf
+  "FRE.DE",    # Fresenius
+  "RWE.DE",    # RWE
+  "HEI.DE",    # HeidelbergCement
+  "IFX.DE",    # Infineon
+  "CON.DE",    # Continental
+
+  # Next 18 (verified tickers only)
+  "BAYN.DE",   # Bayer
+  "BNR.DE",    # Brenntag
+  "DTG.DE",    # Daimler Truck
+  "DHL.DE",    # Deutsche Post (= DHL Group, NOT DPW.DE!)
+  "EOAN.DE",   # E.ON
+  "HNR1.DE",   # Hannover Rück
+  "MRK.DE",    # Merck
+  "MTX.DE",    # MTU Aero Engines
+  "PUM.DE",    # Puma
+  "QIA.DE",    # Qiagen
+  "SRT3.DE",   # Sartorius
+  "ENR.DE",    # Siemens Energy
+  "SHL.DE",    # Siemens Healthineers
+  "SY1.DE",    # Symrise
+  "ZAL.DE",    # Zalando
+  "RHM.DE",    # Rheinmetall
+  "LHA.DE",    # Lufthansa
+  "FME.DE"     # Fresenius Medical Care
+
+  # Note: Excluded tickers with Yahoo Finance issues:
+  # - 1COV.DE (Covestro) - invalid ticker format
+  # - P911.DE (Porsche AG) - 400 error
+  # - AIR.xx (Airbus) - trades in Paris (AIR.PA), not DAX-specific
+  # - LIN.xx (Linde) - trades in US (LIN), not DAX-specific
 )
 
 INDEX_SYMBOL <- DAX_TICKER
@@ -85,6 +112,11 @@ TARGET_HORIZON <- 21
 # All 69 quantiles
 TAU <- DEFAULT_TAU
 
+# Feature windows (must match compute_all_features defaults)
+FEATURE_WINDOWS <- c(21, 63)      # Historical features
+SMA_WINDOWS <- c(20, 50, 200)     # Simple moving averages
+MAX_WINDOW <- max(c(FEATURE_WINDOWS, SMA_WINDOWS))  # = 200 days
+
 # Memory optimization
 USE_CHUNKED_PROCESSING <- TRUE   # Use memory-optimized pairwise data creation
 DATE_CHUNK_SIZE <- 200            # Process N dates at a time (lower = less RAM)
@@ -94,6 +126,11 @@ PAIRWISE_KEEP_COLS <- NULL       # NULL = keep all, or c("hedged_ret", "log_ret"
 CORR_METHOD <- "fast"            # "original", "fast", or "robust"
 # "fast" = Matrix-based (100x faster! 1 cor() per date)
 # "robust" = Pair-based fallback (handles edge cases)
+
+# Correlation modeling features
+USE_HISTORICAL_CORR <- TRUE      # Add lagged correlation features (improves R²)
+# TRUE = Add hist_corr_*, corr_change_*, corr_vol_* features
+# FALSE = Use only cross-features (stock-specific differences/ratios)
 
 message(sprintf("Stocks: %d (%s)", length(STOCKS), paste(STOCKS, collapse = ", ")))
 message(sprintf("Date range: %s to %s (%.1f years)",
@@ -106,6 +143,55 @@ message(sprintf("Test: %s to %s (gap: %d days, duration: %d days)",
                 as.numeric(TEST_END - TEST_START + 1)))
 message(sprintf("Quantiles: %d", length(TAU)))
 message("")
+
+# ==============================================================================
+# DATA QUALITY FUNCTIONS
+# ==============================================================================
+
+#' Filter stocks with insufficient observations for feature calculation
+#'
+#' Ensures all stocks have enough historical data for the longest lookback window.
+#' This prevents NA features and ensures model quality.
+#'
+#' @param dt data.table with stock data (must have 'symbol' and 'date' columns)
+#' @param max_window Maximum lookback window used in features (days)
+#' @param verbose Print detailed information about filtered stocks
+#' @return Filtered data.table with only stocks having sufficient observations
+filter_stocks_by_observations <- function(dt, max_window = 200, verbose = TRUE) {
+
+  min_required <- max_window + 1  # +1 for safe margin
+
+  # Count observations per stock
+  obs_counts <- dt[, .(n_obs = .N), by = symbol]
+
+  # Identify valid stocks
+  valid_symbols <- obs_counts[n_obs >= min_required, symbol]
+
+  # Report removals
+  insufficient <- obs_counts[n_obs < min_required]
+  if (nrow(insufficient) > 0 && verbose) {
+    message(sprintf("\n⚠️  Removing %d stock(s) with insufficient observations:",
+                    nrow(insufficient)))
+    message(sprintf("   Minimum required: %d observations (max window: %d days)",
+                    min_required, max_window))
+    for (i in seq_len(nrow(insufficient))) {
+      message(sprintf("   - %s: only %d observations (%.1f%% of required)",
+                      insufficient[i, symbol],
+                      insufficient[i, n_obs],
+                      insufficient[i, n_obs] / min_required * 100))
+    }
+    message(sprintf("   ✓ Keeping %d stock(s) with sufficient data\n",
+                    length(valid_symbols)))
+  } else if (verbose) {
+    message(sprintf("✓ All stocks have sufficient observations (min: %d required)",
+                    min_required))
+  }
+
+  # Filter data
+  dt_filtered <- dt[symbol %in% valid_symbols]
+
+  return(dt_filtered)
+}
 
 # ==============================================================================
 # DOWNLOAD DATA
@@ -129,6 +215,18 @@ message(sprintf("  Filtered to TEST_END (%s): %d → %d obs (%.1f%% reduction)",
                 (n_downloaded - n_kept) / n_downloaded * 100))
 message(sprintf("  → Saves ~%.0f MB RAM immediately!",
                 (n_downloaded - n_kept) * ncol(raw_data) * 8 / 1024^2))
+
+message("")
+message("Filtering stocks by data quality...")
+raw_data <- filter_stocks_by_observations(
+  dt = raw_data,
+  max_window = MAX_WINDOW,
+  verbose = TRUE
+)
+
+# Update STOCKS list to only include stocks that passed the filter
+STOCKS <- intersect(STOCKS, unique(raw_data$symbol))
+message(sprintf("✓ Final stock count: %d stocks", length(STOCKS)))
 
 # ==============================================================================
 # USE CASE 1: HEDGED (Market-Neutral)
@@ -242,6 +340,16 @@ data_for_pairs_hedged <- data_for_pairs_hedged[symbol %in% STOCKS]
 data_for_pairs_hedged <- data_for_pairs_hedged[date <= TEST_END]
 message(sprintf("  Filtered to TEST_END: %d obs", nrow(data_for_pairs_hedged)))
 
+# DEBUG: Check for duplicates BEFORE pairwise
+dup_check_input <- data_for_pairs_hedged[, .N, by=.(date, symbol)]
+if (max(dup_check_input$N) > 1) {
+  message(sprintf("  ⚠️ WARNING: Input data has DUPLICATES! Max: %dx", max(dup_check_input$N)))
+  message(sprintf("     Unique (date,symbol): %d, Total rows: %d",
+                  nrow(dup_check_input), nrow(data_for_pairs_hedged)))
+} else {
+  message(sprintf("  ✓ Input data OK: No duplicates"))
+}
+
 # Create pairwise data (memory-optimized if enabled)
 if (USE_CHUNKED_PROCESSING) {
   message("  Using chunked processing for memory optimization...")
@@ -274,6 +382,22 @@ if (CORR_METHOD == "fast") {
   pairwise_hedged <- calc_forward_correlation(pairwise_hedged, horizon = TARGET_HORIZON,
                                                min_obs = 10, return_col = "hedged_ret")
 }
+
+# Add historical correlation features (lagged features for better predictions)
+# NOTE: Set USE_HISTORICAL_CORR = FALSE to disable and use only cross-features
+USE_HISTORICAL_CORR <- TRUE  # Config: Enable historical correlation features
+if (USE_HISTORICAL_CORR) {
+  message("  Adding historical correlation features...")
+  pairwise_hedged <- calc_historical_correlation_features(
+    dt = pairwise_hedged,
+    windows = c(21, 63, 126),
+    min_obs = 10,
+    return_col = "hedged_ret",
+    add_momentum = TRUE,
+    add_volatility = TRUE
+  )
+}
+
 pairwise_hedged <- create_cross_features(pairwise_hedged)
 
 target_hedged_corr <- paste0("fwd_corr_", TARGET_HORIZON)
@@ -467,6 +591,16 @@ data_for_pairs_total <- data_for_pairs_total[symbol %in% c(STOCKS, INDEX_SYMBOL)
 data_for_pairs_total <- data_for_pairs_total[date <= TEST_END]
 message(sprintf("  Filtered to TEST_END: %d obs", nrow(data_for_pairs_total)))
 
+# DEBUG: Check for duplicates BEFORE pairwise
+dup_check_input_total <- data_for_pairs_total[, .N, by=.(date, symbol)]
+if (max(dup_check_input_total$N) > 1) {
+  message(sprintf("  ⚠️ WARNING: Input data has DUPLICATES! Max: %dx", max(dup_check_input_total$N)))
+  message(sprintf("     Unique (date,symbol): %d, Total rows: %d",
+                  nrow(dup_check_input_total), nrow(data_for_pairs_total)))
+} else {
+  message(sprintf("  ✓ Input data OK: No duplicates"))
+}
+
 # Create pairwise data (memory-optimized if enabled)
 if (USE_CHUNKED_PROCESSING) {
   message("  Using chunked processing for memory optimization...")
@@ -500,6 +634,20 @@ if (CORR_METHOD == "fast") {
   pairwise_total <- calc_forward_correlation(pairwise_total, horizon = TARGET_HORIZON,
                                               min_obs = 10, return_col = "log_ret")
 }
+
+# Add historical correlation features (lagged features for better predictions)
+if (USE_HISTORICAL_CORR) {
+  message("  Adding historical correlation features...")
+  pairwise_total <- calc_historical_correlation_features(
+    dt = pairwise_total,
+    windows = c(21, 63, 126),
+    min_obs = 10,
+    return_col = "log_ret",
+    add_momentum = TRUE,
+    add_volatility = TRUE
+  )
+}
+
 pairwise_total <- create_cross_features(pairwise_total)
 
 target_total_corr <- paste0("fwd_corr_", TARGET_HORIZON)

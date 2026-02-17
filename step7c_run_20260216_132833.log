@@ -1,0 +1,114 @@
+=================================================================
+Step 7c: Monte Carlo Sampling (Gaussian Copula)
+=================================================================
+
+Monte Carlo Configuration:
+  Number of scenarios: 10000
+  Random seed:         42
+
+[1/5] Loading portfolio setup from Step 7b...
+  Portfolio: 5 stocks
+  Symbols: SRT3.DE, DTE.DE, BMW.DE, CON.DE, RHM.DE
+  Portfolio Beta: 0.9078
+  Effective Beta: 0.0000 (after 100% hedge)
+
+[2/5] Extracting FIRST prediction (realistic trading day)...
+  Prediction date: 2007-01-22
+  Using FIRST test point (realistic: end of training, 1 forward look)
+  Portfolio stocks: 5
+  DAX index: ✓
+  ✓ All 5 stocks + DAX found in first prediction
+
+[3/5] Generating scenarios via Gaussian Copula with correlation uncertainty...
+  Correlation predictions: 992 pairs (after deduplication)
+Sampling 10000 scenarios with correlation tracking...
+  Progress: 1000 / 10000 (10%), Clamped: 645 (64.5%)
+  Progress: 2000 / 10000 (20%), Clamped: 1330 (66.5%)
+  Progress: 3000 / 10000 (30%), Clamped: 1959 (65.3%)
+  Progress: 4000 / 10000 (40%), Clamped: 2570 (64.2%)
+  Progress: 5000 / 10000 (50%), Clamped: 3222 (64.4%)
+  Progress: 6000 / 10000 (60%), Clamped: 3875 (64.6%)
+  Progress: 7000 / 10000 (70%), Clamped: 4535 (64.8%)
+  Progress: 8000 / 10000 (80%), Clamped: 5167 (64.6%)
+  Progress: 9000 / 10000 (90%), Clamped: 5826 (64.7%)
+  Progress: 10000 / 10000 (100%), Clamped: 6453 (64.5%)
+  ✓ Generated 10000 scenarios
+  ✓ Clamping applied: 6453 / 10000 scenarios (64.5%)
+
+  Eigenvalue Clamping Summary:
+    Scenarios requiring correction: 6453 / 10000 (64.5%)
+    Avg minimum eigenvalue: -0.067152
+
+[4/7] Validating sampled correlations vs predictions...
+Validating sampled correlations vs predictions...
+  ✓ Validated 15 pairs
+  ✓ Mean MAD: 0.0033
+  ✓ Pairs with KS p-value < 0.05: 1 / 15 (6.7%)
+  ✓ Q-Q plots saved to: output/mc_scenarios/validation
+
+[5/7] Separating stock and DAX returns...
+  Stock scenarios: 10000 × 5
+  DAX scenarios: 10000
+  Portfolio returns calculated: 10000 scenarios
+
+[6/7] Computing summary statistics...
+
+Stock-Level Statistics:
+    symbol       mean         sd         q05        q50        q95
+    <char>      <num>      <num>       <num>      <num>      <num>
+1: SRT3.DE 0.04302326 0.05693082 -0.03957904 0.03302258 0.14344244
+2:  DTE.DE 0.02255743 0.04719368 -0.06385809 0.02745339 0.09193209
+3:  BMW.DE 0.03276234 0.04605812 -0.04759990 0.03404198 0.10162512
+4:  CON.DE 0.02636996 0.05348432 -0.06860921 0.03568850 0.10306266
+5:  RHM.DE 0.04259085 0.06783031 -0.06732810 0.03843288 0.15066980
+
+Portfolio-Level Statistics:
+  Mean return:        0.0344 (3.44%)
+  Std deviation:      0.0350 (3.50%)
+  5th percentile:     -0.0234 (-2.34%)
+  Median (50th):      0.0347 (3.47%)
+  95th percentile:    0.0924 (9.24%)
+  P(Return > 0):      83.55%
+
+[7/7] Saving results...
+  Saved: output/mc_scenarios/stock_scenarios.rds
+  Saved: output/mc_scenarios/dax_scenarios.rds
+  Saved: output/mc_scenarios/dax_scenarios.csv
+  Saved: output/mc_scenarios/portfolio_returns.rds
+  Saved: output/mc_scenarios/portfolio_returns.csv
+  Saved: output/mc_scenarios/summary_stats.rds
+  Saved: output/mc_scenarios/stock_stats.csv
+  Saved: output/mc_scenarios/validation_results.rds
+  Saved: output/mc_scenarios/validation_results.csv
+  Saved: output/mc_scenarios/clamping_stats.rds
+  Saved: output/mc_scenarios/metadata.rds
+  Saved: output/mc_scenarios/validation/*.png (Q-Q plots)
+
+=================================================================
+STEP 7c COMPLETE: Monte Carlo Sampling
+=================================================================
+
+Scenarios Generated:     10000
+Stocks:                  5
+Prediction Date:         2007-01-22 (FIRST test point)
+
+Portfolio Return Distribution:
+  Mean:                3.44%
+  Volatility:          3.50%
+  5% - 95% Range:      -2.34% to 9.24%
+  P(Positive Return):  83.5%
+
+Eigenvalue Clamping Performance:
+  Clamping Rate:       64.5% (6453 / 10000 scenarios)
+  Avg Min Eigenvalue:  -0.067152
+
+Distribution Validation (Predicted vs Empirical):
+  Mean MAD (Quantiles):       0.0033
+  KS Test Failures (p<0.05):  1 / 15 pairs (6.7%)
+  Q-Q Plots saved:            output/mc_scenarios/validation/
+
+Next Steps:
+  → Step 7d: Options Pricing (Black-Scholes)
+  → Step 7e: Single Simulation Run
+  → Step 7f: Parameter Optimization
+=================================================================

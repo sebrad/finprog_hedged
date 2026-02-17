@@ -1,0 +1,965 @@
+
+Attaching package: ‘lubridate’
+
+The following objects are masked from ‘package:data.table’:
+
+    hour, isoweek, isoyear, mday, minute, month, quarter, second, wday,
+    week, yday, year
+
+The following objects are masked from ‘package:base’:
+
+    date, intersect, setdiff, union
+
+=================================================================
+Step 8 (v2): Walk-Forward Backtesting
+Yearly Training + Monthly Optimization
+=================================================================
+
+Backtest Configuration:
+  Period:              2010 to 2024
+  Train Window:        5 years
+  Rebalancing:         monthly
+  Initial Capital:     $100000
+  Stock Universe:      20 stocks
+  Transaction Fee:     $5.00 per trade
+  Tax Rate:            27.5%
+  Testing Mode:        TRUE
+  Testing Limit:       3 year(s), 999 month(s)
+
+
+=================================================================
+STARTING WALK-FORWARD BACKTEST
+=================================================================
+
+
+[YEAR 2010] =====================================
+  [1/4] Training models and generating predictions...
+
+  [YEAR 2010] TRAINING MODELS
+    Train: 2005-01-01 to 2009-12-31
+    Test:  2010-01-01 to 2010-12-31 (FULL YEAR)
+    [1/5] Downloading data...
+Registered S3 method overwritten by 'quantmod':
+  method            from
+  as.zoo.data.frame zoo 
+[EON.DE] Attempt 1 failed: Unable to import “EON.DE”.
+cannot open the connection. Retrying...
+[EON.DE] Attempt 2 failed: Unable to import “EON.DE”.
+cannot open the connection. Retrying...
+    [2/5] Training hedged models...
+Computing features...
+  - Technical indicators (historical stats, SMA, RSI)
+  - Liquidity features (Amihud, turnover, Roll spread, volume volatility)
+  - Acceleration features (linear, exponential, momentum change)
+Features computed successfully!
+Training Returns model: fwd_ret_21
+  Train: 24225 obs, Test: 4864 obs
+Using 4 threads for training
+  Removed 4773 rows with NAs
+  Limiting to 10000 obs/tree (51.4% of 19452 obs)
+Training Quantile Ranger: 19452 obs, 29 features, tau = 0.001, 0.002, 0.003, 0.004, 0.005, 0.006, 0.007, 0.008, 0.009, 0.01, 0.02, 0.04, 0.06, 0.08, 0.1, 0.12, 0.14, 0.16, 0.18, 0.2, 0.22, 0.24, 0.26, 0.28, 0.3, 0.32, 0.34, 0.36, 0.38, 0.4, 0.42, 0.44, 0.46, 0.48, 0.5, 0.52, 0.54, 0.56, 0.58, 0.6, 0.62, 0.64, 0.66, 0.68, 0.7, 0.72, 0.74, 0.76, 0.78, 0.8, 0.82, 0.84, 0.86, 0.88, 0.9, 0.92, 0.94, 0.96, 0.98, 0.99, 0.991, 0.992, 0.993, 0.994, 0.995, 0.996, 0.997, 0.998, 0.999
+Model trained: OOB R² = 0.2909
+Predicting 69 quantiles for 4864 observations (4 threads)
+  OOB R²: 0.2909
+Training Volatility model: fwd_sd_21
+  Train: 24225 obs, Test: 4864 obs
+Using 4 threads for training
+  Removed 4773 rows with NAs
+  Limiting to 10000 obs/tree (51.4% of 19452 obs)
+Training Quantile Ranger: 19452 obs, 29 features, tau = 0.001, 0.002, 0.003, 0.004, 0.005, 0.006, 0.007, 0.008, 0.009, 0.01, 0.02, 0.04, 0.06, 0.08, 0.1, 0.12, 0.14, 0.16, 0.18, 0.2, 0.22, 0.24, 0.26, 0.28, 0.3, 0.32, 0.34, 0.36, 0.38, 0.4, 0.42, 0.44, 0.46, 0.48, 0.5, 0.52, 0.54, 0.56, 0.58, 0.6, 0.62, 0.64, 0.66, 0.68, 0.7, 0.72, 0.74, 0.76, 0.78, 0.8, 0.82, 0.84, 0.86, 0.88, 0.9, 0.92, 0.94, 0.96, 0.98, 0.99, 0.991, 0.992, 0.993, 0.994, 0.995, 0.996, 0.997, 0.998, 0.999
+Model trained: OOB R² = 0.7522
+Predicting 69 quantiles for 4864 observations (4 threads)
+  OOB R²: 0.7522
+Computing features...
+  - Technical indicators (historical stats, SMA, RSI)
+  - Liquidity features (Amihud, turnover, Roll spread, volume volatility)
+  - Acceleration features (linear, exponential, momentum change)
+Features computed successfully!
+Creating 380 pairs from 20 stocks (chunked processing)...
+  Value columns: 38
+  Dates: 1531 (processing in 8 chunks of ~200 dates)
+
+[Chunk 1/8] Processing 200 dates (2005-01-03 to 2005-10-07)...
+  → 68400 rows in 0.3s (41.2 MB)
+[Chunk 2/8] Processing 200 dates (2005-10-10 to 2006-07-19)...
+  → 68400 rows in 0.1s (41.2 MB)
+[Chunk 3/8] Processing 200 dates (2006-07-20 to 2007-05-03)...
+  → 68400 rows in 0.1s (41.2 MB)
+[Chunk 4/8] Processing 200 dates (2007-05-04 to 2008-02-15)...
+  → 68400 rows in 0.1s (41.2 MB)
+[Chunk 5/8] Processing 200 dates (2008-02-18 to 2008-11-26)...
+  → 68400 rows in 0.1s (41.2 MB)
+[Chunk 6/8] Processing 200 dates (2008-11-27 to 2009-09-14)...
+  → 68400 rows in 0.1s (41.2 MB)
+[Chunk 7/8] Processing 200 dates (2009-09-15 to 2010-06-29)...
+  → 68400 rows in 0.1s (41.2 MB)
+[Chunk 8/8] Processing 131 dates (2010-06-30 to 2010-12-30)...
+  → 44802 rows in 0.0s (27.0 MB)
+
+Combining chunks...
+Pairwise data created: 523602 observations in 2.8 seconds (188652 obs/sec)
+Final size: 315.6 MB
+Computing forward correlation (MATRIX method, horizon = 21 days)...
+  Stocks: 19, Pairs: 342
+  Method: Matrix-based (1 cor() call per date)
+  Return matrix: 1531 dates × 19 stocks
+  Computing correlations...
+    [  0%] Date 1/1510 (2005-01-03) - 0.7s elapsed, ETA: 1003.3s
+    [  7%] Date 100/1510 (2005-05-20) - 0.7s elapsed, ETA: 9.9s
+    [ 13%] Date 200/1510 (2005-10-07) - 0.7s elapsed, ETA: 4.9s
+    [ 20%] Date 300/1510 (2006-02-24) - 0.8s elapsed, ETA: 3.2s
+    [ 26%] Date 400/1510 (2006-07-19) - 0.8s elapsed, ETA: 2.3s
+    [ 33%] Date 500/1510 (2006-12-06) - 0.8s elapsed, ETA: 1.7s
+    [ 40%] Date 600/1510 (2007-05-03) - 0.9s elapsed, ETA: 1.3s
+    [ 46%] Date 700/1510 (2007-09-21) - 0.9s elapsed, ETA: 1.0s
+    [ 53%] Date 800/1510 (2008-02-15) - 0.9s elapsed, ETA: 0.8s
+    [ 60%] Date 900/1510 (2008-07-09) - 1.0s elapsed, ETA: 0.6s
+    [ 66%] Date 1000/1510 (2008-11-26) - 1.0s elapsed, ETA: 0.5s
+    [ 73%] Date 1100/1510 (2009-04-24) - 1.0s elapsed, ETA: 0.4s
+    [ 79%] Date 1200/1510 (2009-09-14) - 1.0s elapsed, ETA: 0.3s
+    [ 86%] Date 1300/1510 (2010-02-05) - 1.1s elapsed, ETA: 0.2s
+    [ 93%] Date 1400/1510 (2010-06-29) - 1.1s elapsed, ETA: 0.1s
+    [ 99%] Date 1500/1510 (2010-11-16) - 1.1s elapsed, ETA: 0.0s
+    [100%] Date 1510/1510 (2010-11-30) - 1.1s elapsed, ETA: 0.0s
+  ✓ Computed in 11.5 seconds (45338 obs/sec) 🚀
+  Valid correlations: 497952 / 523602 (95.1%)
+  cor() calls: 1510 (vs 516420 with pair-based approach)
+Creating cross-features...
+  Found 19 base features matching patterns
+  Created 50 cross-features
+Training Correlation model: fwd_corr_21
+  Train: 436050 obs, Test: 87552 obs
+  ✓ Test data OK: No duplicates
+Using 4 threads for training
+  Removed 85986 rows with NAs
+  Limiting to 10000 obs/tree (2.9% of 350064 obs)
+Training Quantile Ranger: 350064 obs, 49 features, tau = 0.001, 0.002, 0.003, 0.004, 0.005, 0.006, 0.007, 0.008, 0.009, 0.01, 0.02, 0.04, 0.06, 0.08, 0.1, 0.12, 0.14, 0.16, 0.18, 0.2, 0.22, 0.24, 0.26, 0.28, 0.3, 0.32, 0.34, 0.36, 0.38, 0.4, 0.42, 0.44, 0.46, 0.48, 0.5, 0.52, 0.54, 0.56, 0.58, 0.6, 0.62, 0.64, 0.66, 0.68, 0.7, 0.72, 0.74, 0.76, 0.78, 0.8, 0.82, 0.84, 0.86, 0.88, 0.9, 0.92, 0.94, 0.96, 0.98, 0.99, 0.991, 0.992, 0.993, 0.994, 0.995, 0.996, 0.997, 0.998, 0.999
+Model trained: OOB R² = 0.0612
+Predicting 69 quantiles for 87552 observations (4 threads)
+  OOB R²: 0.0612
+    [3/5] Training total return models...
+Computing features...
+  - Technical indicators (historical stats, SMA, RSI)
+  - Liquidity features (Amihud, turnover, Roll spread, volume volatility)
+  - Acceleration features (linear, exponential, momentum change)
+Features computed successfully!
+Training Returns model: fwd_ret_21
+  Train: 25500 obs, Test: 5120 obs
+Using 4 threads for training
+  Removed 5280 rows with NAs
+  Limiting to 10000 obs/tree (49.5% of 20220 obs)
+Training Quantile Ranger: 20220 obs, 29 features, tau = 0.001, 0.002, 0.003, 0.004, 0.005, 0.006, 0.007, 0.008, 0.009, 0.01, 0.02, 0.04, 0.06, 0.08, 0.1, 0.12, 0.14, 0.16, 0.18, 0.2, 0.22, 0.24, 0.26, 0.28, 0.3, 0.32, 0.34, 0.36, 0.38, 0.4, 0.42, 0.44, 0.46, 0.48, 0.5, 0.52, 0.54, 0.56, 0.58, 0.6, 0.62, 0.64, 0.66, 0.68, 0.7, 0.72, 0.74, 0.76, 0.78, 0.8, 0.82, 0.84, 0.86, 0.88, 0.9, 0.92, 0.94, 0.96, 0.98, 0.99, 0.991, 0.992, 0.993, 0.994, 0.995, 0.996, 0.997, 0.998, 0.999
+Model trained: OOB R² = 0.2845
+Predicting 69 quantiles for 5120 observations (4 threads)
+  OOB R²: 0.2845
+Computing features...
+  - Technical indicators (historical stats, SMA, RSI)
+  - Liquidity features (Amihud, turnover, Roll spread, volume volatility)
+  - Acceleration features (linear, exponential, momentum change)
+Features computed successfully!
+Creating 420 pairs from 21 stocks (chunked processing)...
+  Value columns: 36
+  Dates: 1531 (processing in 8 chunks of ~200 dates)
+
+[Chunk 1/8] Processing 200 dates (2005-01-03 to 2005-10-07)...
+  → 76000 rows in 0.1s (43.5 MB)
+[Chunk 2/8] Processing 200 dates (2005-10-10 to 2006-07-19)...
+  → 76000 rows in 0.1s (43.5 MB)
+[Chunk 3/8] Processing 200 dates (2006-07-20 to 2007-05-03)...
+  → 76000 rows in 0.1s (43.5 MB)
+[Chunk 4/8] Processing 200 dates (2007-05-04 to 2008-02-15)...
+  → 76000 rows in 0.1s (43.5 MB)
+[Chunk 5/8] Processing 200 dates (2008-02-18 to 2008-11-26)...
+  → 76000 rows in 0.1s (43.5 MB)
+[Chunk 6/8] Processing 200 dates (2008-11-27 to 2009-09-14)...
+  → 76000 rows in 0.1s (43.5 MB)
+[Chunk 7/8] Processing 200 dates (2009-09-15 to 2010-06-29)...
+  → 76000 rows in 0.1s (43.5 MB)
+[Chunk 8/8] Processing 131 dates (2010-06-30 to 2010-12-30)...
+  → 49780 rows in 0.1s (28.5 MB)
+
+Combining chunks...
+Pairwise data created: 581780 observations in 2.7 seconds (213460 obs/sec)
+Final size: 332.9 MB
+Computing forward correlation (MATRIX method, horizon = 21 days)...
+  Stocks: 20, Pairs: 380
+  Method: Matrix-based (1 cor() call per date)
+  Return matrix: 1531 dates × 20 stocks
+  Computing correlations...
+    [  0%] Date 1/1510 (2005-01-03) - 0.7s elapsed, ETA: 1044.9s
+    [  7%] Date 100/1510 (2005-05-20) - 0.7s elapsed, ETA: 10.3s
+    [ 13%] Date 200/1510 (2005-10-07) - 0.8s elapsed, ETA: 5.0s
+    [ 20%] Date 300/1510 (2006-02-24) - 0.8s elapsed, ETA: 3.2s
+    [ 26%] Date 400/1510 (2006-07-19) - 0.8s elapsed, ETA: 2.3s
+    [ 33%] Date 500/1510 (2006-12-06) - 0.8s elapsed, ETA: 1.7s
+    [ 40%] Date 600/1510 (2007-05-03) - 0.9s elapsed, ETA: 1.3s
+    [ 46%] Date 700/1510 (2007-09-21) - 0.9s elapsed, ETA: 1.0s
+    [ 53%] Date 800/1510 (2008-02-15) - 0.9s elapsed, ETA: 0.8s
+    [ 60%] Date 900/1510 (2008-07-09) - 1.0s elapsed, ETA: 0.7s
+    [ 66%] Date 1000/1510 (2008-11-26) - 1.0s elapsed, ETA: 0.5s
+    [ 73%] Date 1100/1510 (2009-04-24) - 1.0s elapsed, ETA: 0.4s
+    [ 79%] Date 1200/1510 (2009-09-14) - 1.1s elapsed, ETA: 0.3s
+    [ 86%] Date 1300/1510 (2010-02-05) - 1.1s elapsed, ETA: 0.2s
+    [ 93%] Date 1400/1510 (2010-06-29) - 1.1s elapsed, ETA: 0.1s
+    [ 99%] Date 1500/1510 (2010-11-16) - 1.1s elapsed, ETA: 0.0s
+    [100%] Date 1510/1510 (2010-11-30) - 1.1s elapsed, ETA: 0.0s
+  ✓ Computed in 12.8 seconds (45369 obs/sec) 🚀
+  Valid correlations: 573648 / 581780 (98.6%)
+  cor() calls: 1510 (vs 573800 with pair-based approach)
+Creating cross-features...
+  Found 18 base features matching patterns
+  Created 46 cross-features
+Training Correlation model: fwd_corr_21
+  Train: 484500 obs, Test: 97280 obs
+  ✓ Test data OK: No duplicates
+Using 4 threads for training
+  Removed 105412 rows with NAs
+  Limiting to 10000 obs/tree (2.6% of 379088 obs)
+Training Quantile Ranger: 379088 obs, 45 features, tau = 0.001, 0.002, 0.003, 0.004, 0.005, 0.006, 0.007, 0.008, 0.009, 0.01, 0.02, 0.04, 0.06, 0.08, 0.1, 0.12, 0.14, 0.16, 0.18, 0.2, 0.22, 0.24, 0.26, 0.28, 0.3, 0.32, 0.34, 0.36, 0.38, 0.4, 0.42, 0.44, 0.46, 0.48, 0.5, 0.52, 0.54, 0.56, 0.58, 0.6, 0.62, 0.64, 0.66, 0.68, 0.7, 0.72, 0.74, 0.76, 0.78, 0.8, 0.82, 0.84, 0.86, 0.88, 0.9, 0.92, 0.94, 0.96, 0.98, 0.99, 0.991, 0.992, 0.993, 0.994, 0.995, 0.996, 0.997, 0.998, 0.999
+Model trained: OOB R² = 0.1796
+Predicting 69 quantiles for 97280 observations (4 threads)
+  OOB R²: 0.1796
+    [4/5] Saving models...
+    [5/5] Saving predictions...
+    Training complete for year 2010!
+  [2/4] Selecting stocks...
+
+  [YEAR 2010] SELECTING STOCKS
+Selecting stocks: min P(win) = 0.55, top-k = 10
+  Total stocks: 19
+  Stage 1 (P_win >= 0.55): 17 stocks
+  Stage 2 (Top-10 by IR): 10 stocks selected
+Average correlation matrix computed: 19 × 19
+Selecting 5 stocks with lowest average correlation...
+  Added: CON.DE (avg corr to selected: 0.001)
+  Added: BAS.DE (avg corr to selected: 0.017)
+  Added: SAP.DE (avg corr to selected: 0.019)
+  Added: FRE.DE (avg corr to selected: 0.025)
+  Selected 5 stocks with avg correlation: 0.019
+    Selected: ALV.DE, BAS.DE, SAP.DE, FRE.DE, CON.DE
+  [3/4] Running monthly optimizations...
+
+    [Month 01] 2010-01-01 to 2010-01-31
+      Setting up portfolio...
+=================================================================
+Setting up portfolio for Monte Carlo simulation...
+=================================================================
+
+      ERROR: $ operator is invalid for atomic vectors
+
+    [Month 02] 2010-02-01 to 2010-02-28
+      Setting up portfolio...
+=================================================================
+Setting up portfolio for Monte Carlo simulation...
+=================================================================
+
+      ERROR: $ operator is invalid for atomic vectors
+
+    [Month 03] 2010-03-01 to 2010-03-31
+      Setting up portfolio...
+=================================================================
+Setting up portfolio for Monte Carlo simulation...
+=================================================================
+
+      ERROR: $ operator is invalid for atomic vectors
+
+    [Month 04] 2010-04-01 to 2010-04-30
+      Setting up portfolio...
+=================================================================
+Setting up portfolio for Monte Carlo simulation...
+=================================================================
+
+      ERROR: $ operator is invalid for atomic vectors
+
+    [Month 05] 2010-05-01 to 2010-05-31
+      Setting up portfolio...
+=================================================================
+Setting up portfolio for Monte Carlo simulation...
+=================================================================
+
+      ERROR: $ operator is invalid for atomic vectors
+
+    [Month 06] 2010-06-01 to 2010-06-30
+      Setting up portfolio...
+=================================================================
+Setting up portfolio for Monte Carlo simulation...
+=================================================================
+
+      ERROR: $ operator is invalid for atomic vectors
+
+    [Month 07] 2010-07-01 to 2010-07-31
+      Setting up portfolio...
+=================================================================
+Setting up portfolio for Monte Carlo simulation...
+=================================================================
+
+      ERROR: $ operator is invalid for atomic vectors
+
+    [Month 08] 2010-08-01 to 2010-08-31
+      Setting up portfolio...
+=================================================================
+Setting up portfolio for Monte Carlo simulation...
+=================================================================
+
+      ERROR: $ operator is invalid for atomic vectors
+
+    [Month 09] 2010-09-01 to 2010-09-30
+      Setting up portfolio...
+=================================================================
+Setting up portfolio for Monte Carlo simulation...
+=================================================================
+
+      ERROR: $ operator is invalid for atomic vectors
+
+    [Month 10] 2010-10-01 to 2010-10-31
+      Setting up portfolio...
+=================================================================
+Setting up portfolio for Monte Carlo simulation...
+=================================================================
+
+      ERROR: $ operator is invalid for atomic vectors
+
+    [Month 11] 2010-11-01 to 2010-11-30
+      Setting up portfolio...
+=================================================================
+Setting up portfolio for Monte Carlo simulation...
+=================================================================
+
+      ERROR: $ operator is invalid for atomic vectors
+
+    [Month 12] 2010-12-01 to 2010-12-31
+      Setting up portfolio...
+=================================================================
+Setting up portfolio for Monte Carlo simulation...
+=================================================================
+
+      ERROR: $ operator is invalid for atomic vectors
+  [4/4] Saving year summary...
+
+[YEAR 2010] Complete! Capital: $100000.00
+
+[YEAR 2011] =====================================
+  [1/4] Training models and generating predictions...
+
+  [YEAR 2011] TRAINING MODELS
+    Train: 2006-01-01 to 2010-12-31
+    Test:  2011-01-01 to 2011-12-31 (FULL YEAR)
+    [1/5] Downloading data...
+[EON.DE] Attempt 1 failed: Unable to import “EON.DE”.
+cannot open the connection. Retrying...
+[EON.DE] Attempt 2 failed: Unable to import “EON.DE”.
+cannot open the connection. Retrying...
+    [2/5] Training hedged models...
+Computing features...
+  - Technical indicators (historical stats, SMA, RSI)
+  - Liquidity features (Amihud, turnover, Roll spread, volume volatility)
+  - Acceleration features (linear, exponential, momentum change)
+Features computed successfully!
+Training Returns model: fwd_ret_21
+  Train: 24149 obs, Test: 4864 obs
+Using 4 threads for training
+  Removed 4773 rows with NAs
+  Limiting to 10000 obs/tree (51.6% of 19376 obs)
+Training Quantile Ranger: 19376 obs, 29 features, tau = 0.001, 0.002, 0.003, 0.004, 0.005, 0.006, 0.007, 0.008, 0.009, 0.01, 0.02, 0.04, 0.06, 0.08, 0.1, 0.12, 0.14, 0.16, 0.18, 0.2, 0.22, 0.24, 0.26, 0.28, 0.3, 0.32, 0.34, 0.36, 0.38, 0.4, 0.42, 0.44, 0.46, 0.48, 0.5, 0.52, 0.54, 0.56, 0.58, 0.6, 0.62, 0.64, 0.66, 0.68, 0.7, 0.72, 0.74, 0.76, 0.78, 0.8, 0.82, 0.84, 0.86, 0.88, 0.9, 0.92, 0.94, 0.96, 0.98, 0.99, 0.991, 0.992, 0.993, 0.994, 0.995, 0.996, 0.997, 0.998, 0.999
+Model trained: OOB R² = 0.2940
+Predicting 69 quantiles for 4864 observations (4 threads)
+  OOB R²: 0.2940
+Training Volatility model: fwd_sd_21
+  Train: 24149 obs, Test: 4864 obs
+Using 4 threads for training
+  Removed 4773 rows with NAs
+  Limiting to 10000 obs/tree (51.6% of 19376 obs)
+Training Quantile Ranger: 19376 obs, 29 features, tau = 0.001, 0.002, 0.003, 0.004, 0.005, 0.006, 0.007, 0.008, 0.009, 0.01, 0.02, 0.04, 0.06, 0.08, 0.1, 0.12, 0.14, 0.16, 0.18, 0.2, 0.22, 0.24, 0.26, 0.28, 0.3, 0.32, 0.34, 0.36, 0.38, 0.4, 0.42, 0.44, 0.46, 0.48, 0.5, 0.52, 0.54, 0.56, 0.58, 0.6, 0.62, 0.64, 0.66, 0.68, 0.7, 0.72, 0.74, 0.76, 0.78, 0.8, 0.82, 0.84, 0.86, 0.88, 0.9, 0.92, 0.94, 0.96, 0.98, 0.99, 0.991, 0.992, 0.993, 0.994, 0.995, 0.996, 0.997, 0.998, 0.999
+Model trained: OOB R² = 0.7435
+Predicting 69 quantiles for 4864 observations (4 threads)
+  OOB R²: 0.7435
+Computing features...
+  - Technical indicators (historical stats, SMA, RSI)
+  - Liquidity features (Amihud, turnover, Roll spread, volume volatility)
+  - Acceleration features (linear, exponential, momentum change)
+Features computed successfully!
+Creating 380 pairs from 20 stocks (chunked processing)...
+  Value columns: 38
+  Dates: 1527 (processing in 8 chunks of ~200 dates)
+
+[Chunk 1/8] Processing 200 dates (2006-01-02 to 2006-10-11)...
+  → 68400 rows in 0.1s (41.2 MB)
+[Chunk 2/8] Processing 200 dates (2006-10-12 to 2007-07-27)...
+  → 68400 rows in 0.1s (41.2 MB)
+[Chunk 3/8] Processing 200 dates (2007-07-30 to 2008-05-14)...
+  → 68400 rows in 0.1s (41.2 MB)
+[Chunk 4/8] Processing 200 dates (2008-05-15 to 2009-02-25)...
+  → 68400 rows in 0.1s (41.2 MB)
+[Chunk 5/8] Processing 200 dates (2009-02-26 to 2009-12-07)...
+  → 68400 rows in 0.1s (41.2 MB)
+[Chunk 6/8] Processing 200 dates (2009-12-08 to 2010-09-21)...
+  → 68400 rows in 0.1s (41.2 MB)
+[Chunk 7/8] Processing 200 dates (2010-09-22 to 2011-07-04)...
+  → 68400 rows in 0.1s (41.2 MB)
+[Chunk 8/8] Processing 127 dates (2011-07-05 to 2011-12-30)...
+  → 43434 rows in 0.1s (26.2 MB)
+
+Combining chunks...
+Pairwise data created: 522234 observations in 2.6 seconds (201131 obs/sec)
+Final size: 314.8 MB
+Computing forward correlation (MATRIX method, horizon = 21 days)...
+  Stocks: 19, Pairs: 342
+  Method: Matrix-based (1 cor() call per date)
+  Return matrix: 1527 dates × 19 stocks
+  Computing correlations...
+    [  0%] Date 1/1506 (2006-01-02) - 0.6s elapsed, ETA: 937.9s
+    [  7%] Date 100/1506 (2006-05-24) - 0.6s elapsed, ETA: 9.1s
+    [ 13%] Date 200/1506 (2006-10-11) - 0.7s elapsed, ETA: 4.4s
+    [ 20%] Date 300/1506 (2007-03-05) - 0.7s elapsed, ETA: 2.9s
+    [ 27%] Date 400/1506 (2007-07-27) - 0.8s elapsed, ETA: 2.1s
+    [ 33%] Date 500/1506 (2007-12-14) - 0.8s elapsed, ETA: 1.6s
+    [ 40%] Date 600/1506 (2008-05-14) - 0.8s elapsed, ETA: 1.3s
+    [ 46%] Date 700/1506 (2008-10-01) - 0.9s elapsed, ETA: 1.0s
+    [ 53%] Date 800/1506 (2009-02-25) - 0.9s elapsed, ETA: 0.8s
+    [ 60%] Date 900/1506 (2009-07-20) - 0.9s elapsed, ETA: 0.6s
+    [ 66%] Date 1000/1506 (2009-12-07) - 0.9s elapsed, ETA: 0.5s
+    [ 73%] Date 1100/1506 (2010-05-04) - 1.0s elapsed, ETA: 0.4s
+    [ 80%] Date 1200/1506 (2010-09-21) - 1.0s elapsed, ETA: 0.3s
+    [ 86%] Date 1300/1506 (2011-02-10) - 1.0s elapsed, ETA: 0.2s
+    [ 93%] Date 1400/1506 (2011-07-04) - 1.1s elapsed, ETA: 0.1s
+    [100%] Date 1500/1506 (2011-11-22) - 1.1s elapsed, ETA: 0.0s
+    [100%] Date 1506/1506 (2011-11-30) - 1.1s elapsed, ETA: 0.0s
+  ✓ Computed in 11.0 seconds (47350 obs/sec) 🚀
+  Valid correlations: 497610 / 522234 (95.3%)
+  cor() calls: 1506 (vs 515052 with pair-based approach)
+Creating cross-features...
+  Found 19 base features matching patterns
+  Created 50 cross-features
+Training Correlation model: fwd_corr_21
+  Train: 434682 obs, Test: 87552 obs
+  ✓ Test data OK: No duplicates
+Using 4 threads for training
+  Removed 85986 rows with NAs
+  Limiting to 10000 obs/tree (2.9% of 348696 obs)
+Training Quantile Ranger: 348696 obs, 49 features, tau = 0.001, 0.002, 0.003, 0.004, 0.005, 0.006, 0.007, 0.008, 0.009, 0.01, 0.02, 0.04, 0.06, 0.08, 0.1, 0.12, 0.14, 0.16, 0.18, 0.2, 0.22, 0.24, 0.26, 0.28, 0.3, 0.32, 0.34, 0.36, 0.38, 0.4, 0.42, 0.44, 0.46, 0.48, 0.5, 0.52, 0.54, 0.56, 0.58, 0.6, 0.62, 0.64, 0.66, 0.68, 0.7, 0.72, 0.74, 0.76, 0.78, 0.8, 0.82, 0.84, 0.86, 0.88, 0.9, 0.92, 0.94, 0.96, 0.98, 0.99, 0.991, 0.992, 0.993, 0.994, 0.995, 0.996, 0.997, 0.998, 0.999
+Model trained: OOB R² = 0.0724
+Predicting 69 quantiles for 87552 observations (4 threads)
+  OOB R²: 0.0724
+    [3/5] Training total return models...
+Computing features...
+  - Technical indicators (historical stats, SMA, RSI)
+  - Liquidity features (Amihud, turnover, Roll spread, volume volatility)
+  - Acceleration features (linear, exponential, momentum change)
+Features computed successfully!
+Training Returns model: fwd_ret_21
+  Train: 25420 obs, Test: 5120 obs
+Using 4 threads for training
+  Removed 5024 rows with NAs
+  Limiting to 10000 obs/tree (49.0% of 20396 obs)
+Training Quantile Ranger: 20396 obs, 29 features, tau = 0.001, 0.002, 0.003, 0.004, 0.005, 0.006, 0.007, 0.008, 0.009, 0.01, 0.02, 0.04, 0.06, 0.08, 0.1, 0.12, 0.14, 0.16, 0.18, 0.2, 0.22, 0.24, 0.26, 0.28, 0.3, 0.32, 0.34, 0.36, 0.38, 0.4, 0.42, 0.44, 0.46, 0.48, 0.5, 0.52, 0.54, 0.56, 0.58, 0.6, 0.62, 0.64, 0.66, 0.68, 0.7, 0.72, 0.74, 0.76, 0.78, 0.8, 0.82, 0.84, 0.86, 0.88, 0.9, 0.92, 0.94, 0.96, 0.98, 0.99, 0.991, 0.992, 0.993, 0.994, 0.995, 0.996, 0.997, 0.998, 0.999
+Model trained: OOB R² = 0.2812
+Predicting 69 quantiles for 5120 observations (4 threads)
+  OOB R²: 0.2812
+Computing features...
+  - Technical indicators (historical stats, SMA, RSI)
+  - Liquidity features (Amihud, turnover, Roll spread, volume volatility)
+  - Acceleration features (linear, exponential, momentum change)
+Features computed successfully!
+Creating 420 pairs from 21 stocks (chunked processing)...
+  Value columns: 36
+  Dates: 1527 (processing in 8 chunks of ~200 dates)
+
+[Chunk 1/8] Processing 200 dates (2006-01-02 to 2006-10-11)...
+  → 76000 rows in 0.1s (43.5 MB)
+[Chunk 2/8] Processing 200 dates (2006-10-12 to 2007-07-27)...
+  → 76000 rows in 0.1s (43.5 MB)
+[Chunk 3/8] Processing 200 dates (2007-07-30 to 2008-05-14)...
+  → 76000 rows in 0.1s (43.5 MB)
+[Chunk 4/8] Processing 200 dates (2008-05-15 to 2009-02-25)...
+  → 76000 rows in 0.1s (43.5 MB)
+[Chunk 5/8] Processing 200 dates (2009-02-26 to 2009-12-07)...
+  → 76000 rows in 0.1s (43.5 MB)
+[Chunk 6/8] Processing 200 dates (2009-12-08 to 2010-09-21)...
+  → 76000 rows in 0.1s (43.5 MB)
+[Chunk 7/8] Processing 200 dates (2010-09-22 to 2011-07-04)...
+  → 76000 rows in 0.1s (43.5 MB)
+[Chunk 8/8] Processing 127 dates (2011-07-05 to 2011-12-30)...
+  → 48260 rows in 0.1s (27.6 MB)
+
+Combining chunks...
+Pairwise data created: 580260 observations in 2.8 seconds (205341 obs/sec)
+Final size: 332.0 MB
+Computing forward correlation (MATRIX method, horizon = 21 days)...
+  Stocks: 20, Pairs: 380
+  Method: Matrix-based (1 cor() call per date)
+  Return matrix: 1527 dates × 20 stocks
+  Computing correlations...
+    [  0%] Date 1/1506 (2006-01-02) - 0.8s elapsed, ETA: 1157.2s
+    [  7%] Date 100/1506 (2006-05-24) - 0.8s elapsed, ETA: 11.3s
+    [ 13%] Date 200/1506 (2006-10-11) - 0.8s elapsed, ETA: 5.5s
+    [ 20%] Date 300/1506 (2007-03-05) - 0.9s elapsed, ETA: 3.5s
+    [ 27%] Date 400/1506 (2007-07-27) - 0.9s elapsed, ETA: 2.5s
+    [ 33%] Date 500/1506 (2007-12-14) - 0.9s elapsed, ETA: 1.9s
+    [ 40%] Date 600/1506 (2008-05-14) - 1.0s elapsed, ETA: 1.4s
+    [ 46%] Date 700/1506 (2008-10-01) - 1.0s elapsed, ETA: 1.1s
+    [ 53%] Date 800/1506 (2009-02-25) - 1.0s elapsed, ETA: 0.9s
+    [ 60%] Date 900/1506 (2009-07-20) - 1.0s elapsed, ETA: 0.7s
+    [ 66%] Date 1000/1506 (2009-12-07) - 1.1s elapsed, ETA: 0.5s
+    [ 73%] Date 1100/1506 (2010-05-04) - 1.1s elapsed, ETA: 0.4s
+    [ 80%] Date 1200/1506 (2010-09-21) - 1.1s elapsed, ETA: 0.3s
+    [ 86%] Date 1300/1506 (2011-02-10) - 1.2s elapsed, ETA: 0.2s
+    [ 93%] Date 1400/1506 (2011-07-04) - 1.2s elapsed, ETA: 0.1s
+    [100%] Date 1500/1506 (2011-11-22) - 1.2s elapsed, ETA: 0.0s
+    [100%] Date 1506/1506 (2011-11-30) - 1.2s elapsed, ETA: 0.0s
+  ✓ Computed in 13.1 seconds (44438 obs/sec) 🚀
+  Valid correlations: 572128 / 580260 (98.6%)
+  cor() calls: 1506 (vs 572280 with pair-based approach)
+Creating cross-features...
+  Found 18 base features matching patterns
+  Created 46 cross-features
+Training Correlation model: fwd_corr_21
+  Train: 482980 obs, Test: 97280 obs
+  ✓ Test data OK: No duplicates
+Using 4 threads for training
+  Removed 95684 rows with NAs
+  Limiting to 10000 obs/tree (2.6% of 387296 obs)
+Training Quantile Ranger: 387296 obs, 45 features, tau = 0.001, 0.002, 0.003, 0.004, 0.005, 0.006, 0.007, 0.008, 0.009, 0.01, 0.02, 0.04, 0.06, 0.08, 0.1, 0.12, 0.14, 0.16, 0.18, 0.2, 0.22, 0.24, 0.26, 0.28, 0.3, 0.32, 0.34, 0.36, 0.38, 0.4, 0.42, 0.44, 0.46, 0.48, 0.5, 0.52, 0.54, 0.56, 0.58, 0.6, 0.62, 0.64, 0.66, 0.68, 0.7, 0.72, 0.74, 0.76, 0.78, 0.8, 0.82, 0.84, 0.86, 0.88, 0.9, 0.92, 0.94, 0.96, 0.98, 0.99, 0.991, 0.992, 0.993, 0.994, 0.995, 0.996, 0.997, 0.998, 0.999
+Model trained: OOB R² = 0.1921
+Predicting 69 quantiles for 97280 observations (4 threads)
+  OOB R²: 0.1921
+    [4/5] Saving models...
+    [5/5] Saving predictions...
+    Training complete for year 2011!
+  [2/4] Selecting stocks...
+
+  [YEAR 2011] SELECTING STOCKS
+Selecting stocks: min P(win) = 0.55, top-k = 10
+  Total stocks: 19
+  Stage 1 (P_win >= 0.55): 13 stocks
+  Stage 2 (Top-10 by IR): 10 stocks selected
+Average correlation matrix computed: 19 × 19
+Selecting 5 stocks with lowest average correlation...
+  Added: SAP.DE (avg corr to selected: 0.000)
+  Added: BAYN.DE (avg corr to selected: 0.016)
+  Added: RWE.DE (avg corr to selected: 0.023)
+  Added: ALV.DE (avg corr to selected: 0.029)
+  Selected 5 stocks with avg correlation: 0.022
+    Selected: FRE.DE, SAP.DE, RWE.DE, ALV.DE, BAYN.DE
+  [3/4] Running monthly optimizations...
+
+    [Month 01] 2011-01-01 to 2011-01-31
+      Setting up portfolio...
+=================================================================
+Setting up portfolio for Monte Carlo simulation...
+=================================================================
+
+      ERROR: $ operator is invalid for atomic vectors
+
+    [Month 02] 2011-02-01 to 2011-02-28
+      Setting up portfolio...
+=================================================================
+Setting up portfolio for Monte Carlo simulation...
+=================================================================
+
+      ERROR: $ operator is invalid for atomic vectors
+
+    [Month 03] 2011-03-01 to 2011-03-31
+      Setting up portfolio...
+=================================================================
+Setting up portfolio for Monte Carlo simulation...
+=================================================================
+
+      ERROR: $ operator is invalid for atomic vectors
+
+    [Month 04] 2011-04-01 to 2011-04-30
+      Setting up portfolio...
+=================================================================
+Setting up portfolio for Monte Carlo simulation...
+=================================================================
+
+      ERROR: $ operator is invalid for atomic vectors
+
+    [Month 05] 2011-05-01 to 2011-05-31
+      Setting up portfolio...
+=================================================================
+Setting up portfolio for Monte Carlo simulation...
+=================================================================
+
+      ERROR: $ operator is invalid for atomic vectors
+
+    [Month 06] 2011-06-01 to 2011-06-30
+      Setting up portfolio...
+=================================================================
+Setting up portfolio for Monte Carlo simulation...
+=================================================================
+
+      ERROR: $ operator is invalid for atomic vectors
+
+    [Month 07] 2011-07-01 to 2011-07-31
+      Setting up portfolio...
+=================================================================
+Setting up portfolio for Monte Carlo simulation...
+=================================================================
+
+      ERROR: $ operator is invalid for atomic vectors
+
+    [Month 08] 2011-08-01 to 2011-08-31
+      Setting up portfolio...
+=================================================================
+Setting up portfolio for Monte Carlo simulation...
+=================================================================
+
+      ERROR: $ operator is invalid for atomic vectors
+
+    [Month 09] 2011-09-01 to 2011-09-30
+      Setting up portfolio...
+=================================================================
+Setting up portfolio for Monte Carlo simulation...
+=================================================================
+
+      ERROR: $ operator is invalid for atomic vectors
+
+    [Month 10] 2011-10-01 to 2011-10-31
+      Setting up portfolio...
+=================================================================
+Setting up portfolio for Monte Carlo simulation...
+=================================================================
+
+      ERROR: $ operator is invalid for atomic vectors
+
+    [Month 11] 2011-11-01 to 2011-11-30
+      Setting up portfolio...
+=================================================================
+Setting up portfolio for Monte Carlo simulation...
+=================================================================
+
+      ERROR: $ operator is invalid for atomic vectors
+
+    [Month 12] 2011-12-01 to 2011-12-31
+      Setting up portfolio...
+=================================================================
+Setting up portfolio for Monte Carlo simulation...
+=================================================================
+
+      ERROR: $ operator is invalid for atomic vectors
+  [4/4] Saving year summary...
+
+[YEAR 2011] Complete! Capital: $100000.00
+
+[YEAR 2012] =====================================
+  [1/4] Training models and generating predictions...
+
+  [YEAR 2012] TRAINING MODELS
+    Train: 2007-01-01 to 2011-12-31
+    Test:  2012-01-01 to 2012-12-31 (FULL YEAR)
+    [1/5] Downloading data...
+[EON.DE] Attempt 1 failed: Unable to import “EON.DE”.
+cannot open the connection. Retrying...
+[EON.DE] Attempt 2 failed: Unable to import “EON.DE”.
+cannot open the connection. Retrying...
+    [2/5] Training hedged models...
+Computing features...
+  - Technical indicators (historical stats, SMA, RSI)
+  - Liquidity features (Amihud, turnover, Roll spread, volume volatility)
+  - Acceleration features (linear, exponential, momentum change)
+Features computed successfully!
+Training Returns model: fwd_ret_21
+  Train: 24168 obs, Test: 4807 obs
+Using 4 threads for training
+  Removed 4773 rows with NAs
+  Limiting to 10000 obs/tree (51.6% of 19395 obs)
+Training Quantile Ranger: 19395 obs, 29 features, tau = 0.001, 0.002, 0.003, 0.004, 0.005, 0.006, 0.007, 0.008, 0.009, 0.01, 0.02, 0.04, 0.06, 0.08, 0.1, 0.12, 0.14, 0.16, 0.18, 0.2, 0.22, 0.24, 0.26, 0.28, 0.3, 0.32, 0.34, 0.36, 0.38, 0.4, 0.42, 0.44, 0.46, 0.48, 0.5, 0.52, 0.54, 0.56, 0.58, 0.6, 0.62, 0.64, 0.66, 0.68, 0.7, 0.72, 0.74, 0.76, 0.78, 0.8, 0.82, 0.84, 0.86, 0.88, 0.9, 0.92, 0.94, 0.96, 0.98, 0.99, 0.991, 0.992, 0.993, 0.994, 0.995, 0.996, 0.997, 0.998, 0.999
+Model trained: OOB R² = 0.2847
+Predicting 69 quantiles for 4807 observations (4 threads)
+  OOB R²: 0.2847
+Training Volatility model: fwd_sd_21
+  Train: 24168 obs, Test: 4807 obs
+Using 4 threads for training
+  Removed 4773 rows with NAs
+  Limiting to 10000 obs/tree (51.6% of 19395 obs)
+Training Quantile Ranger: 19395 obs, 29 features, tau = 0.001, 0.002, 0.003, 0.004, 0.005, 0.006, 0.007, 0.008, 0.009, 0.01, 0.02, 0.04, 0.06, 0.08, 0.1, 0.12, 0.14, 0.16, 0.18, 0.2, 0.22, 0.24, 0.26, 0.28, 0.3, 0.32, 0.34, 0.36, 0.38, 0.4, 0.42, 0.44, 0.46, 0.48, 0.5, 0.52, 0.54, 0.56, 0.58, 0.6, 0.62, 0.64, 0.66, 0.68, 0.7, 0.72, 0.74, 0.76, 0.78, 0.8, 0.82, 0.84, 0.86, 0.88, 0.9, 0.92, 0.94, 0.96, 0.98, 0.99, 0.991, 0.992, 0.993, 0.994, 0.995, 0.996, 0.997, 0.998, 0.999
+Model trained: OOB R² = 0.7399
+Predicting 69 quantiles for 4807 observations (4 threads)
+  OOB R²: 0.7399
+Computing features...
+  - Technical indicators (historical stats, SMA, RSI)
+  - Liquidity features (Amihud, turnover, Roll spread, volume volatility)
+  - Acceleration features (linear, exponential, momentum change)
+Features computed successfully!
+Creating 380 pairs from 20 stocks (chunked processing)...
+  Value columns: 38
+  Dates: 1525 (processing in 8 chunks of ~200 dates)
+
+[Chunk 1/8] Processing 200 dates (2007-01-02 to 2007-10-12)...
+  → 68400 rows in 0.1s (41.2 MB)
+[Chunk 2/8] Processing 200 dates (2007-10-15 to 2008-07-30)...
+  → 68400 rows in 0.1s (41.2 MB)
+[Chunk 3/8] Processing 200 dates (2008-07-31 to 2009-05-18)...
+  → 68400 rows in 0.1s (41.2 MB)
+[Chunk 4/8] Processing 200 dates (2009-05-19 to 2010-02-26)...
+  → 68400 rows in 0.1s (41.2 MB)
+[Chunk 5/8] Processing 200 dates (2010-03-01 to 2010-12-07)...
+  → 68400 rows in 0.1s (41.2 MB)
+[Chunk 6/8] Processing 200 dates (2010-12-08 to 2011-09-19)...
+  → 68400 rows in 0.1s (41.2 MB)
+[Chunk 7/8] Processing 200 dates (2011-09-20 to 2012-07-02)...
+  → 68400 rows in 0.1s (41.2 MB)
+[Chunk 8/8] Processing 125 dates (2012-07-03 to 2012-12-28)...
+  → 42750 rows in 0.1s (25.8 MB)
+
+Combining chunks...
+Pairwise data created: 521550 observations in 2.8 seconds (184833 obs/sec)
+Final size: 314.4 MB
+Computing forward correlation (MATRIX method, horizon = 21 days)...
+  Stocks: 19, Pairs: 342
+  Method: Matrix-based (1 cor() call per date)
+  Return matrix: 1525 dates × 19 stocks
+  Computing correlations...
+    [  0%] Date 1/1504 (2007-01-02) - 0.6s elapsed, ETA: 937.3s
+    [  7%] Date 100/1504 (2007-05-24) - 0.7s elapsed, ETA: 9.3s
+    [ 13%] Date 200/1504 (2007-10-12) - 0.7s elapsed, ETA: 4.5s
+    [ 20%] Date 300/1504 (2008-03-07) - 0.7s elapsed, ETA: 2.9s
+    [ 27%] Date 400/1504 (2008-07-30) - 0.8s elapsed, ETA: 2.1s
+    [ 33%] Date 500/1504 (2008-12-17) - 0.8s elapsed, ETA: 1.6s
+    [ 40%] Date 600/1504 (2009-05-18) - 0.8s elapsed, ETA: 1.3s
+    [ 47%] Date 700/1504 (2009-10-05) - 0.9s elapsed, ETA: 1.0s
+    [ 53%] Date 800/1504 (2010-02-26) - 0.9s elapsed, ETA: 0.8s
+    [ 60%] Date 900/1504 (2010-07-20) - 0.9s elapsed, ETA: 0.6s
+    [ 66%] Date 1000/1504 (2010-12-07) - 1.0s elapsed, ETA: 0.5s
+    [ 73%] Date 1100/1504 (2011-05-02) - 1.0s elapsed, ETA: 0.4s
+    [ 80%] Date 1200/1504 (2011-09-19) - 1.0s elapsed, ETA: 0.3s
+    [ 86%] Date 1300/1504 (2012-02-08) - 1.1s elapsed, ETA: 0.2s
+    [ 93%] Date 1400/1504 (2012-07-02) - 1.1s elapsed, ETA: 0.1s
+    [100%] Date 1500/1504 (2012-11-20) - 1.1s elapsed, ETA: 0.0s
+    [100%] Date 1504/1504 (2012-11-26) - 1.1s elapsed, ETA: 0.0s
+  ✓ Computed in 11.7 seconds (44695 obs/sec) 🚀
+  Valid correlations: 496926 / 521550 (95.3%)
+  cor() calls: 1504 (vs 514368 with pair-based approach)
+Creating cross-features...
+  Found 19 base features matching patterns
+  Created 50 cross-features
+Training Correlation model: fwd_corr_21
+  Train: 435024 obs, Test: 86526 obs
+  ✓ Test data OK: No duplicates
+Using 4 threads for training
+  Removed 85986 rows with NAs
+  Limiting to 10000 obs/tree (2.9% of 349038 obs)
+Training Quantile Ranger: 349038 obs, 49 features, tau = 0.001, 0.002, 0.003, 0.004, 0.005, 0.006, 0.007, 0.008, 0.009, 0.01, 0.02, 0.04, 0.06, 0.08, 0.1, 0.12, 0.14, 0.16, 0.18, 0.2, 0.22, 0.24, 0.26, 0.28, 0.3, 0.32, 0.34, 0.36, 0.38, 0.4, 0.42, 0.44, 0.46, 0.48, 0.5, 0.52, 0.54, 0.56, 0.58, 0.6, 0.62, 0.64, 0.66, 0.68, 0.7, 0.72, 0.74, 0.76, 0.78, 0.8, 0.82, 0.84, 0.86, 0.88, 0.9, 0.92, 0.94, 0.96, 0.98, 0.99, 0.991, 0.992, 0.993, 0.994, 0.995, 0.996, 0.997, 0.998, 0.999
+Model trained: OOB R² = 0.0800
+Predicting 69 quantiles for 86526 observations (4 threads)
+  OOB R²: 0.0800
+    [3/5] Training total return models...
+Computing features...
+  - Technical indicators (historical stats, SMA, RSI)
+  - Liquidity features (Amihud, turnover, Roll spread, volume volatility)
+  - Acceleration features (linear, exponential, momentum change)
+Features computed successfully!
+Training Returns model: fwd_ret_21
+  Train: 25440 obs, Test: 5060 obs
+Using 4 threads for training
+  Removed 5024 rows with NAs
+  Limiting to 10000 obs/tree (49.0% of 20416 obs)
+Training Quantile Ranger: 20416 obs, 29 features, tau = 0.001, 0.002, 0.003, 0.004, 0.005, 0.006, 0.007, 0.008, 0.009, 0.01, 0.02, 0.04, 0.06, 0.08, 0.1, 0.12, 0.14, 0.16, 0.18, 0.2, 0.22, 0.24, 0.26, 0.28, 0.3, 0.32, 0.34, 0.36, 0.38, 0.4, 0.42, 0.44, 0.46, 0.48, 0.5, 0.52, 0.54, 0.56, 0.58, 0.6, 0.62, 0.64, 0.66, 0.68, 0.7, 0.72, 0.74, 0.76, 0.78, 0.8, 0.82, 0.84, 0.86, 0.88, 0.9, 0.92, 0.94, 0.96, 0.98, 0.99, 0.991, 0.992, 0.993, 0.994, 0.995, 0.996, 0.997, 0.998, 0.999
+Model trained: OOB R² = 0.2683
+Predicting 69 quantiles for 5060 observations (4 threads)
+  OOB R²: 0.2683
+Computing features...
+  - Technical indicators (historical stats, SMA, RSI)
+  - Liquidity features (Amihud, turnover, Roll spread, volume volatility)
+  - Acceleration features (linear, exponential, momentum change)
+Features computed successfully!
+Creating 420 pairs from 21 stocks (chunked processing)...
+  Value columns: 36
+  Dates: 1525 (processing in 8 chunks of ~200 dates)
+
+[Chunk 1/8] Processing 200 dates (2007-01-02 to 2007-10-12)...
+  → 76000 rows in 0.1s (43.5 MB)
+[Chunk 2/8] Processing 200 dates (2007-10-15 to 2008-07-30)...
+  → 76000 rows in 0.1s (43.5 MB)
+[Chunk 3/8] Processing 200 dates (2008-07-31 to 2009-05-18)...
+  → 76000 rows in 0.1s (43.5 MB)
+[Chunk 4/8] Processing 200 dates (2009-05-19 to 2010-02-26)...
+  → 76000 rows in 0.1s (43.5 MB)
+[Chunk 5/8] Processing 200 dates (2010-03-01 to 2010-12-07)...
+  → 76000 rows in 0.1s (43.5 MB)
+[Chunk 6/8] Processing 200 dates (2010-12-08 to 2011-09-19)...
+  → 76000 rows in 0.1s (43.5 MB)
+[Chunk 7/8] Processing 200 dates (2011-09-20 to 2012-07-02)...
+  → 76000 rows in 0.1s (43.5 MB)
+[Chunk 8/8] Processing 125 dates (2012-07-03 to 2012-12-28)...
+  → 47500 rows in 0.1s (27.2 MB)
+
+Combining chunks...
+Pairwise data created: 579500 observations in 2.9 seconds (202859 obs/sec)
+Final size: 331.6 MB
+Computing forward correlation (MATRIX method, horizon = 21 days)...
+  Stocks: 20, Pairs: 380
+  Method: Matrix-based (1 cor() call per date)
+  Return matrix: 1525 dates × 20 stocks
+  Computing correlations...
+    [  0%] Date 1/1504 (2007-01-02) - 0.7s elapsed, ETA: 1023.6s
+    [  7%] Date 100/1504 (2007-05-24) - 0.7s elapsed, ETA: 9.9s
+    [ 13%] Date 200/1504 (2007-10-12) - 0.7s elapsed, ETA: 4.8s
+    [ 20%] Date 300/1504 (2008-03-07) - 0.8s elapsed, ETA: 3.1s
+    [ 27%] Date 400/1504 (2008-07-30) - 0.8s elapsed, ETA: 2.2s
+    [ 33%] Date 500/1504 (2008-12-17) - 0.8s elapsed, ETA: 1.7s
+    [ 40%] Date 600/1504 (2009-05-18) - 0.9s elapsed, ETA: 1.3s
+    [ 47%] Date 700/1504 (2009-10-05) - 0.9s elapsed, ETA: 1.0s
+    [ 53%] Date 800/1504 (2010-02-26) - 0.9s elapsed, ETA: 0.8s
+    [ 60%] Date 900/1504 (2010-07-20) - 1.0s elapsed, ETA: 0.6s
+    [ 66%] Date 1000/1504 (2010-12-07) - 1.0s elapsed, ETA: 0.5s
+    [ 73%] Date 1100/1504 (2011-05-02) - 1.0s elapsed, ETA: 0.4s
+    [ 80%] Date 1200/1504 (2011-09-19) - 1.1s elapsed, ETA: 0.3s
+    [ 86%] Date 1300/1504 (2012-02-08) - 1.1s elapsed, ETA: 0.2s
+    [ 93%] Date 1400/1504 (2012-07-02) - 1.1s elapsed, ETA: 0.1s
+    [100%] Date 1500/1504 (2012-11-20) - 1.2s elapsed, ETA: 0.0s
+    [100%] Date 1504/1504 (2012-11-26) - 1.2s elapsed, ETA: 0.0s
+  ✓ Computed in 12.8 seconds (45412 obs/sec) 🚀
+  Valid correlations: 571368 / 579500 (98.6%)
+  cor() calls: 1504 (vs 571520 with pair-based approach)
+Creating cross-features...
+  Found 18 base features matching patterns
+  Created 46 cross-features
+Training Correlation model: fwd_corr_21
+  Train: 483360 obs, Test: 96140 obs
+  ✓ Test data OK: No duplicates
+Using 4 threads for training
+  Removed 95684 rows with NAs
+  Limiting to 10000 obs/tree (2.6% of 387676 obs)
+Training Quantile Ranger: 387676 obs, 45 features, tau = 0.001, 0.002, 0.003, 0.004, 0.005, 0.006, 0.007, 0.008, 0.009, 0.01, 0.02, 0.04, 0.06, 0.08, 0.1, 0.12, 0.14, 0.16, 0.18, 0.2, 0.22, 0.24, 0.26, 0.28, 0.3, 0.32, 0.34, 0.36, 0.38, 0.4, 0.42, 0.44, 0.46, 0.48, 0.5, 0.52, 0.54, 0.56, 0.58, 0.6, 0.62, 0.64, 0.66, 0.68, 0.7, 0.72, 0.74, 0.76, 0.78, 0.8, 0.82, 0.84, 0.86, 0.88, 0.9, 0.92, 0.94, 0.96, 0.98, 0.99, 0.991, 0.992, 0.993, 0.994, 0.995, 0.996, 0.997, 0.998, 0.999
+Model trained: OOB R² = 0.2296
+Predicting 69 quantiles for 96140 observations (4 threads)
+  OOB R²: 0.2296
+    [4/5] Saving models...
+    [5/5] Saving predictions...
+    Training complete for year 2012!
+  [2/4] Selecting stocks...
+
+  [YEAR 2012] SELECTING STOCKS
+Selecting stocks: min P(win) = 0.55, top-k = 10
+  Total stocks: 19
+  Stage 1 (P_win >= 0.55): 18 stocks
+  Stage 2 (Top-10 by IR): 10 stocks selected
+Average correlation matrix computed: 19 × 19
+Selecting 5 stocks with lowest average correlation...
+  Added: BAYN.DE (avg corr to selected: 0.010)
+  Added: MUV2.DE (avg corr to selected: 0.025)
+  Added: RWE.DE (avg corr to selected: 0.030)
+  Added: DBK.DE (avg corr to selected: 0.038)
+  Selected 5 stocks with avg correlation: 0.030
+    Selected: RWE.DE, BAYN.DE, BAS.DE, MUV2.DE, DBK.DE
+  [3/4] Running monthly optimizations...
+
+    [Month 01] 2012-01-01 to 2012-01-31
+      Setting up portfolio...
+=================================================================
+Setting up portfolio for Monte Carlo simulation...
+=================================================================
+
+      ERROR: $ operator is invalid for atomic vectors
+
+    [Month 02] 2012-02-01 to 2012-02-29
+      Setting up portfolio...
+=================================================================
+Setting up portfolio for Monte Carlo simulation...
+=================================================================
+
+      ERROR: $ operator is invalid for atomic vectors
+
+    [Month 03] 2012-03-01 to 2012-03-31
+      Setting up portfolio...
+=================================================================
+Setting up portfolio for Monte Carlo simulation...
+=================================================================
+
+      ERROR: $ operator is invalid for atomic vectors
+
+    [Month 04] 2012-04-01 to 2012-04-30
+      Setting up portfolio...
+=================================================================
+Setting up portfolio for Monte Carlo simulation...
+=================================================================
+
+      ERROR: $ operator is invalid for atomic vectors
+
+    [Month 05] 2012-05-01 to 2012-05-31
+      Setting up portfolio...
+=================================================================
+Setting up portfolio for Monte Carlo simulation...
+=================================================================
+
+      ERROR: $ operator is invalid for atomic vectors
+
+    [Month 06] 2012-06-01 to 2012-06-30
+      Setting up portfolio...
+=================================================================
+Setting up portfolio for Monte Carlo simulation...
+=================================================================
+
+      ERROR: $ operator is invalid for atomic vectors
+
+    [Month 07] 2012-07-01 to 2012-07-31
+      Setting up portfolio...
+=================================================================
+Setting up portfolio for Monte Carlo simulation...
+=================================================================
+
+      ERROR: $ operator is invalid for atomic vectors
+
+    [Month 08] 2012-08-01 to 2012-08-31
+      Setting up portfolio...
+=================================================================
+Setting up portfolio for Monte Carlo simulation...
+=================================================================
+
+      ERROR: $ operator is invalid for atomic vectors
+
+    [Month 09] 2012-09-01 to 2012-09-30
+      Setting up portfolio...
+=================================================================
+Setting up portfolio for Monte Carlo simulation...
+=================================================================
+
+      ERROR: $ operator is invalid for atomic vectors
+
+    [Month 10] 2012-10-01 to 2012-10-31
+      Setting up portfolio...
+=================================================================
+Setting up portfolio for Monte Carlo simulation...
+=================================================================
+
+      ERROR: $ operator is invalid for atomic vectors
+
+    [Month 11] 2012-11-01 to 2012-11-30
+      Setting up portfolio...
+=================================================================
+Setting up portfolio for Monte Carlo simulation...
+=================================================================
+
+      ERROR: $ operator is invalid for atomic vectors
+
+    [Month 12] 2012-12-01 to 2012-12-31
+      Setting up portfolio...
+=================================================================
+Setting up portfolio for Monte Carlo simulation...
+=================================================================
+
+      ERROR: $ operator is invalid for atomic vectors
+  [4/4] Saving year summary...
+
+[YEAR 2012] Complete! Capital: $100000.00
+
+*** TESTING MODE: Stopping after 3 year(s) ***
+There were 50 or more warnings (use warnings() to see the first 50)
+
+=================================================================
+AGGREGATING RESULTS
+=================================================================
+
+
+=================================================================
+BACKTEST COMPLETE
+=================================================================
+Initial Capital:  $100000.00
+Final Capital:    $100000.00
+Total Return:     0.00%
+Total P&L:        $0.00
+Periods Run:      36
+Successful:       0
+Output saved to:  output/backtest/
+=================================================================

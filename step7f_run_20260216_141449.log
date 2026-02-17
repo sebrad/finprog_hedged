@@ -1,0 +1,173 @@
+=================================================================
+Step 7f: Parameter Optimization (Grid Search)
+=================================================================
+
+Configuration:
+  Initial Capital:    $5000
+  Tax Rate:           27.5% (Austria)
+  Strike Range:       50.0% - 150% (11 values)
+
+[1/6] Loading inputs...
+  Portfolio: 5 stocks
+  Portfolio Beta: 0.9078
+  Scenarios: 10000
+  Call configs: 275
+  Put configs: 55
+
+[2/6] Calculating beta-based allocation ratios...
+  Portfolio Beta:     0.9078
+  Beta-optimal Allocation:
+    Call: 52.4%
+    Put:  47.6%
+    (Put = 0.9078 / 1.9078)
+
+[3/6] Creating parameter grid...
+  Call Strikes:     0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5
+  Put Strikes:      0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5
+  Maturities:       30, 90, 180, 270, 360 days
+  Allocation Ratios: 1
+  Total configs:    605
+
+[4/6] Running grid search...
+  Evaluating 605 configurations...
+  [  5%] 30/605 configs | ETA: 10s
+  [ 10%] 60/605 configs | ETA: 8s
+  [ 15%] 90/605 configs | ETA: 7s
+  [ 20%] 120/605 configs | ETA: 6s
+  [ 25%] 150/605 configs | ETA: 6s
+  [ 30%] 180/605 configs | ETA: 5s
+  [ 35%] 210/605 configs | ETA: 5s
+  [ 40%] 240/605 configs | ETA: 4s
+  [ 45%] 270/605 configs | ETA: 4s
+  [ 50%] 300/605 configs | ETA: 4s
+  [ 55%] 330/605 configs | ETA: 3s
+  [ 60%] 360/605 configs | ETA: 3s
+  [ 64%] 390/605 configs | ETA: 2s
+  [ 69%] 420/605 configs | ETA: 2s
+  [ 74%] 450/605 configs | ETA: 2s
+  [ 79%] 480/605 configs | ETA: 1s
+  [ 84%] 510/605 configs | ETA: 1s
+  [ 89%] 540/605 configs | ETA: 1s
+  [ 94%] 570/605 configs | ETA: 0s
+  [ 99%] 600/605 configs | ETA: 0s
+  [100%] 605/605 configs | ETA: 0s
+  ✓ Completed 605 configs in 7.2s (83.97 configs/sec)
+
+[5/6] Identifying optimal configurations...
+  Replaced 0 -Inf Sharpe with -55.9721
+  Sharpe range: -55.9721 to 0.7020 (range: 56.6741)
+  Max DD range: $-5000.00 to $-579.94 (range: $4420.06)
+  ✓ Normalized Sharpe
+  ✓ Normalized Max DD
+Optimal Configurations:
+
+BEST: Multi-Objective (Min Drawdown + High Sharpe + High P(Profit)):
+  Call Strike:     50%
+  Put Strike:      150%
+  Maturity:        1 months
+  Allocation:      52.4% / 47.6% (Call/Put)
+  Multi Score:     0.891
+  Sharpe:          -0.095
+  Mean Return:     -0.45%
+  P(Profit):       47.6%
+  Max Drawdown:    $-579.94 (-24.0%)
+
+Best by Minimal Drawdown Only:
+  Call Strike:     50%
+  Put Strike:      150%
+  Maturity:        1 months
+  Max Drawdown:    $-579.94 (-24.0%)
+  Sharpe:          -0.095
+  P(Profit):       47.6%
+
+Best by Sharpe Ratio:
+  Call Strike:     100%
+  Put Strike:      150%
+  Maturity:        1 months
+  Sharpe:          0.702
+  P(Profit):       72.5%
+  Max Drawdown:    $-2612.66 (-100.0%)
+
+Best by P(Profit):
+  Call Strike:     90%
+  Put Strike:      150%
+  Maturity:        1 months
+  P(Profit):       75.9%
+  Mean Return:     22.32%
+  Sharpe:          0.698
+
+Best by Mean Return:
+  Call Strike:     120%
+  Put Strike:      150%
+  Maturity:        1 months
+  Mean Return:     349.09%
+  P(Profit):       2.6%
+  Sharpe:          0.084
+
+[6/6] Detailed analysis of best configuration...
+
+Stock-by-Stock Breakdown (Best Configuration):
+
+Symbol           Contracts    Premium     Strike     P(ITM)  Gross P/L    Net P/L
+-------------------------------------------------------------------------------------
+SRT3.DE                  9 $    53.59 $    50.00     100.0% $     6.43 $     4.66
+DTE.DE                   9 $    53.59 $    50.00     100.0% $   -11.99 $   -11.99
+BMW.DE                   9 $    53.59 $    50.00     100.0% $    -2.80 $    -2.80
+CON.DE                   9 $    53.59 $    50.00     100.0% $    -8.56 $    -8.56
+RHM.DE                   9 $    53.59 $    50.00     100.0% $     6.04 $     4.38
+^GDAXI (PUT)             0 $    53.24 $   150.00     100.0% $     0.00 $     0.00
+-------------------------------------------------------------------------------------
+TOTAL                                                       $   -10.88 $   -14.31
+
+  Saved: output/parameter_optimization/best_config_stock_details.csv
+
+[7/7] Creating visualizations...
+Warning message:
+Using `size` aesthetic for lines was deprecated in ggplot2 3.4.0.
+ℹ Please use `linewidth` instead. 
+  Saved: output/parameter_optimization/heatmap_sharpe.png
+  Saved: output/parameter_optimization/heatmap_p_profit.png
+  Saved: output/parameter_optimization/heatmap_mean_return.png
+  Saved: output/parameter_optimization/sensitivity_maturity.png
+  Saved: output/parameter_optimization/top10_configs.png
+
+  Saved: output/parameter_optimization/optimization_results.rds
+  Saved: output/parameter_optimization/optimization_results.csv
+  Saved: output/parameter_optimization/summary.rds
+
+=================================================================
+STEP 7f COMPLETE: Parameter Optimization
+=================================================================
+
+Configurations Evaluated: 605
+Scenarios per Config:     10000
+Computation Time:         7.2s
+
+Optimal Strategy (Multi-Objective: Min Drawdown + High Sharpe + High P(Profit)):
+  Call Strike:            50%
+  Put Strike:             150%
+  Maturity:               1 months
+  Allocation (Call/Put):  52.4% / 47.6% (Beta-optimal)
+  Capital Invested:       $2411.45
+
+Expected Performance:
+  Mean Return:            -0.45%
+  Volatility:             6.53%
+  Sharpe Ratio:           -0.095
+  P(Profit):              47.6%
+  VaR (95%):              $-272.14 (-11.3%)
+  Max Drawdown:           $-579.94 (-24.0%)
+  Multi-Obj Score:        0.891
+
+Key Insights:
+  Best Multi-Obj Score:   0.891 (config 51)
+  Best Sharpe:            0.702
+  Minimal Drawdown:       $-579.94 (-12.5%)
+  Max P(Profit):          75.9%
+  Configs with Sharpe>0:  55/605
+
+Next Steps:
+  → Implement optimal strategy in live trading
+  → Monitor performance and re-optimize periodically
+  → Consider transaction costs and slippage
+=================================================================

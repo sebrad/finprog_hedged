@@ -17,7 +17,7 @@ calc_acceleration_linear <- function(dt, windows = c(21, 63)) {
     nm_mom <- paste0("tmp_mom_", w)
 
     # Momentum = cumulative return over window
-    dt[, (nm_mom) := data.table::frollsum(log_ret, n = w, align = "right"), by = symbol]
+    dt[, (nm_mom) := data.table::frollsum(log_ret, n = w, align = "right", fill = NA), by = symbol]
 
     # Acceleration = change in momentum
     dt[, (nm_accel) := c(NA_real_, diff(get(nm_mom))), by = symbol]
@@ -105,10 +105,10 @@ calc_momentum_change <- function(dt, short_windows = c(5, 21), long_windows = c(
       nm_long <- paste0("tmp_mom_long_", long)
 
       # Short-term momentum
-      dt[, (nm_short) := data.table::frollsum(log_ret, n = short, align = "right"), by = symbol]
+      dt[, (nm_short) := data.table::frollsum(log_ret, n = short, align = "right", fill = NA), by = symbol]
 
       # Long-term momentum
-      dt[, (nm_long) := data.table::frollsum(log_ret, n = long, align = "right"), by = symbol]
+      dt[, (nm_long) := data.table::frollsum(log_ret, n = long, align = "right", fill = NA), by = symbol]
 
       # Difference (scaled by time difference for comparability)
       dt[, (nm_change) := get(nm_short) - get(nm_long) * (short / long)]

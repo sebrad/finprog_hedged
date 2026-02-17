@@ -22,7 +22,7 @@ calc_amihud_illiquidity <- function(dt, windows = c(21, 63)) {
     dt[, tmp_daily_illiq := abs(log_ret) / (dollar_volume + 1e-10)]
 
     # Average over window
-    dt[, (nm) := data.table::frollmean(tmp_daily_illiq, n = w, align = "right"), by = symbol]
+    dt[, (nm) := data.table::frollmean(tmp_daily_illiq, n = w, align = "right", fill = NA), by = symbol]
   }
 
   # Clean up temp columns
@@ -48,13 +48,13 @@ calc_turnover_ratio <- function(dt, windows = c(21, 63), baseline_window = 252) 
   data.table::setkeyv(dt, c("symbol", "date"))
 
   # Baseline: 1-year rolling average volume (proxy for shares outstanding)
-  dt[, baseline_volume := data.table::frollmean(volume, n = baseline_window, align = "right"), by = symbol]
+  dt[, baseline_volume := data.table::frollmean(volume, n = baseline_window, align = "right", fill = NA), by = symbol]
 
   for (w in windows) {
     nm <- paste0("turnover_", w)
 
     # Recent volume / baseline volume
-    dt[, recent_volume := data.table::frollmean(volume, n = w, align = "right"), by = symbol]
+    dt[, recent_volume := data.table::frollmean(volume, n = w, align = "right", fill = NA), by = symbol]
     dt[, (nm) := recent_volume / (baseline_volume + 1e-10)]
   }
 
@@ -98,7 +98,8 @@ calc_roll_spread <- function(dt, windows = c(21, 63)) {
         if (cov_val >= 0) return(0)
         2 * sqrt(-cov_val)
       },
-      align = "right"
+      align = "right",
+      fill = NA
     ), by = symbol]
   }
 
@@ -132,7 +133,7 @@ calc_volume_volatility <- function(dt, windows = c(21, 63)) {
       m <- mean(x, na.rm = TRUE)
       if (is.na(m) || m == 0) return(NA_real_)
       sd(x, na.rm = TRUE) / m
-    }, align = "right"), by = symbol]
+    }, align = "right", fill = NA), by = symbol]
   }
 
   dt

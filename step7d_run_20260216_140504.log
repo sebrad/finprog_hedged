@@ -1,0 +1,68 @@
+=================================================================
+Step 7d: Options Pricing (Black-Scholes)
+=================================================================
+
+Configuration:
+  Initial Capital:  $5000
+  Risk-free Rate:   2.00%
+  Options Markup:   7%
+  Call Strikes:     0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5
+  Put Strikes:      0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5
+  Maturities:       1, 3, 6, 9, 12 months
+
+[1/5] Loading inputs from previous steps...
+  Portfolio: 5 stocks
+  Symbols: SRT3.DE, DTE.DE, BMW.DE, CON.DE, RHM.DE
+  Scenarios: 10000
+
+[2/5] Estimating current prices and volatilities...
+Stock Estimates:
+  SRT3.DE: Price (median) = 100.0000, Vol (annual) = 19.72%
+  DTE.DE: Price (median) = 100.0000, Vol (annual) = 16.35%
+  BMW.DE: Price (median) = 100.0000, Vol (annual) = 15.96%
+  CON.DE: Price (median) = 100.0000, Vol (annual) = 18.53%
+  RHM.DE: Price (median) = 100.0000, Vol (annual) = 23.50%
+
+DAX: Vol (annual) = 20.00%
+DAX Notional (Beta × Capital): $4539
+
+[3/5] Pricing call options for stocks...
+  Pricing SRT3.DE calls...
+  Pricing DTE.DE calls...
+  Pricing BMW.DE calls...
+  Pricing CON.DE calls...
+  Pricing RHM.DE calls...
+  Generated 275 call option configurations
+
+[4/5] Pricing DAX put option...
+  Generated 55 DAX put configurations
+
+[5/5] Saving results...
+  Saved: output/options_pricing/call_options_grid.rds
+  Saved: output/options_pricing/call_options_grid.csv
+  Saved: output/options_pricing/dax_put_grid.rds
+  Saved: output/options_pricing/dax_put_grid.csv
+  Saved: output/options_pricing/metadata.rds
+
+=================================================================
+STEP 7d COMPLETE: Options Pricing
+=================================================================
+
+Initial Capital:       $5000
+Risk-free Rate:        2.00%
+Options Markup:        7%
+
+Call Options (Stocks):
+  Stocks:              5
+  Configurations:      275
+  Price range:         $0.0000 - $54.5505
+
+Put Option (DAX):
+  DAX Notional:        $4539
+  Configurations:      55
+  Price range:         $0.00 - $2416.41
+
+Next Steps:
+  → Step 7e: Single Simulation Run
+  → Step 7f: Parameter Optimization (K, t)
+=================================================================

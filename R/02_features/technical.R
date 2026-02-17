@@ -23,10 +23,10 @@ calc_historical_features <- function(dt, windows = c(21, 63, 126, 252), annualiz
     nm_kurt <- paste0("hist_kurt_", w)
 
     # Historical return: sum of past w log returns
-    dt[, (nm_ret) := data.table::frollsum(log_ret, n = w, align = "right"), by = symbol]
+    dt[, (nm_ret) := data.table::frollsum(log_ret, n = w, align = "right", fill = NA), by = symbol]
 
     # Historical volatility
-    dt[, (nm_sd) := data.table::frollapply(log_ret, n = w, FUN = sd, align = "right"), by = symbol]
+    dt[, (nm_sd) := data.table::frollapply(log_ret, n = w, FUN = sd, align = "right", fill = NA), by = symbol]
 
     if (annualize) {
       dt[, (nm_sd) := get(nm_sd) * sqrt(252)]
@@ -40,7 +40,7 @@ calc_historical_features <- function(dt, windows = c(21, 63, 126, 252), annualiz
       s <- sd(x)
       if (is.na(s) || s == 0) return(NA_real_)
       (sum((x - m)^3) / n) / (s^3)
-    }, align = "right"), by = symbol]
+    }, align = "right", fill = NA), by = symbol]
 
     # Kurtosis (excess kurtosis)
     dt[, (nm_kurt) := data.table::frollapply(log_ret, n = w, FUN = function(x) {
@@ -50,7 +50,7 @@ calc_historical_features <- function(dt, windows = c(21, 63, 126, 252), annualiz
       s <- sd(x)
       if (is.na(s) || s == 0) return(NA_real_)
       (sum((x - m)^4) / n) / (s^4) - 3  # Excess kurtosis
-    }, align = "right"), by = symbol]
+    }, align = "right", fill = NA), by = symbol]
   }
 
   dt
@@ -74,7 +74,7 @@ calc_technical_features <- function(dt, sma_windows = c(20, 50, 200), rsi_window
     nm_sma <- paste0("sma_", w)
     nm_sma_ratio <- paste0("price_sma_", w, "_ratio")
 
-    dt[, (nm_sma) := data.table::frollmean(adjusted, n = w, align = "right"), by = symbol]
+    dt[, (nm_sma) := data.table::frollmean(adjusted, n = w, align = "right", fill = NA), by = symbol]
     dt[, (nm_sma_ratio) := adjusted / get(nm_sma)]
   }
 
@@ -83,8 +83,8 @@ calc_technical_features <- function(dt, sma_windows = c(20, 50, 200), rsi_window
   dt[, tmp_gain := pmax(tmp_change, 0)]
   dt[, tmp_loss := pmax(-tmp_change, 0)]
 
-  dt[, tmp_avg_gain := data.table::frollmean(tmp_gain, n = rsi_window, align = "right"), by = symbol]
-  dt[, tmp_avg_loss := data.table::frollmean(tmp_loss, n = rsi_window, align = "right"), by = symbol]
+  dt[, tmp_avg_gain := data.table::frollmean(tmp_gain, n = rsi_window, align = "right", fill = NA), by = symbol]
+  dt[, tmp_avg_loss := data.table::frollmean(tmp_loss, n = rsi_window, align = "right", fill = NA), by = symbol]
 
   dt[, rsi := 100 - (100 / (1 + tmp_avg_gain / tmp_avg_loss))]
   dt[tmp_avg_loss == 0, rsi := 100]
